@@ -1,0 +1,143 @@
+@import 'tailwindcss' source('..');
+
+:root {
+  color-scheme: light;
+  --zemin: #f4f6f8;
+  --kutu: #ffffff;
+  --yazi: #1c2430;
+  --soluk: #566173;
+  --cizgi: #d5dbe3;
+  --cerceve: #8793a3;
+  --vurgu: #1f4e8c;
+  --vurgu-ustu: #ffffff;
+  --vurgu-koyu: #183f72;
+  --menu: #1b2a41;
+  --menu-secili: #33486a;
+  --menu-soluk: #c3ccda;
+  --uyari-dugme: #b08a2e;
+  --secili: #e9f0f8;
+  --uyari: #fff6e0;
+  --uyari-cizgi: #e3c77e;
+  --uyari-yazi: #553b00;
+  --hata: #fcebe9;
+  --hata-cizgi: #e3a9a2;
+  --hata-yazi: #7a1c14;
+  --tamam: #17603a;
+  --dikkat: #7a4b00;
+}
+/* Çıktı her zaman açık temayla basılır. */
+@media screen {
+  :root[data-tema='koyu'] {
+    color-scheme: dark;
+    --zemin: #111927;
+    --kutu: #1a2433;
+    --yazi: #e8edf4;
+    --soluk: #a9b5c6;
+    --cizgi: #2e3b4e;
+    --cerceve: #6f7f95;
+    --vurgu: #8db8f0;
+    --vurgu-ustu: #0e1622;
+    --vurgu-koyu: #a9caf5;
+    --menu: #0b121c;
+    --menu-secili: #26364e;
+    --menu-soluk: #c3ccda;
+    --uyari-dugme: #9a7c35;
+    --secili: #223650;
+    --uyari: #3a2e12;
+    --uyari-cizgi: #7a6228;
+    --uyari-yazi: #f6dfa4;
+    --hata: #3b1b1a;
+    --hata-cizgi: #7e3a36;
+    --hata-yazi: #f5c1bc;
+    --tamam: #7fd3a2;
+    --dikkat: #f0c36a;
+  }
+}
+
+@theme inline {
+  --font-sans: 'Segoe UI', system-ui, sans-serif;
+  --color-zemin: var(--zemin);
+  --color-kutu: var(--kutu);
+  --color-yazi: var(--yazi);
+  --color-soluk: var(--soluk);
+  --color-cizgi: var(--cizgi);
+  --color-cerceve: var(--cerceve);
+  --color-vurgu: var(--vurgu);
+  --color-vurgu-ustu: var(--vurgu-ustu);
+  --color-vurgu-koyu: var(--vurgu-koyu);
+  --color-menu: var(--menu);
+  --color-menu-secili: var(--menu-secili);
+  --color-menu-soluk: var(--menu-soluk);
+  --color-uyari-dugme: var(--uyari-dugme);
+  --color-secili: var(--secili);
+  --color-uyari: var(--uyari);
+  --color-uyari-cizgi: var(--uyari-cizgi);
+  --color-uyari-yazi: var(--uyari-yazi);
+  --color-hata: var(--hata);
+  --color-hata-cizgi: var(--hata-cizgi);
+  --color-hata-yazi: var(--hata-yazi);
+  --color-tamam: var(--tamam);
+  --color-dikkat: var(--dikkat);
+}
+
+@layer base {
+  html,
+  body,
+  #kok {
+    height: 100%;
+  }
+  body {
+    @apply bg-zemin text-[17px] text-yazi;
+  }
+  :focus-visible {
+    outline: 3px solid var(--vurgu);
+    outline-offset: 2px;
+  }
+  summary {
+    @apply cursor-pointer py-1.5;
+  }
+}
+
+@layer components {
+  .tablo {
+    @apply w-full border-collapse;
+    th {
+      @apply text-left text-[15px] font-semibold text-soluk;
+    }
+    th,
+    td {
+      @apply border-b border-cizgi p-2.5 align-top;
+    }
+  }
+}
+
+@media print {
+  html,
+  body,
+  #kok {
+    height: auto;
+  }
+  body {
+    @apply bg-white text-xs;
+  }
+}
+
+.cikti table {
+  @apply w-full border-collapse;
+  th {
+    @apply text-left font-semibold;
+  }
+  th,
+  td {
+    @apply border-b border-[#bbb] px-2 py-1.5 align-top;
+  }
+  thead th {
+    @apply border-[#111];
+  }
+  tr {
+    break-inside: avoid;
+  }
+}
+@page {
+  margin: 16mm;
+}

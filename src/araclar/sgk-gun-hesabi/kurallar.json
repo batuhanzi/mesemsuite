@@ -1,0 +1,194 @@
+{
+  "gerekliGun": 1800,
+  "yasSiniri": 18,
+  "ayriGosterilenAdlar": "YARDIMCI|BEDEN ISCISI",
+  "dallar": [
+    {
+      "ad": "Aşçılık",
+      "kodlar": ["5120"],
+      "benzerAd": "ASCI(?!L)"
+    },
+    {
+      "ad": "Pastacılık / fırıncılık",
+      "kodlar": ["7512"],
+      "benzerAd": "PASTA|FIRIN"
+    },
+    {
+      "ad": "Servis / garsonluk",
+      "kodlar": ["5131"],
+      "benzerAd": "GARSON|SERVIS ELEMANI"
+    },
+    {
+      "ad": "Kasaplık",
+      "kodlar": ["7511"],
+      "benzerAd": "KASAP"
+    },
+    {
+      "ad": "Kuaförlük / berberlik",
+      "kodlar": ["5141"],
+      "benzerAd": "KUAFOR|BERBER"
+    },
+    {
+      "ad": "Güzellik uzmanlığı",
+      "kodlar": ["5142"],
+      "benzerAd": "GUZELLIK|CILT BAKIM"
+    },
+    {
+      "ad": "Elektrik tesisatı",
+      "kodlar": ["7411", "7412"],
+      "benzerAd": "ELEKTRIK"
+    },
+    {
+      "ad": "Elektronik",
+      "kodlar": ["7421"],
+      "benzerAd": "ELEKTRONIK"
+    },
+    {
+      "ad": "Kaynakçılık",
+      "kodlar": ["7212"],
+      "benzerAd": "KAYNAKCI"
+    },
+    {
+      "ad": "Torna / CNC",
+      "kodlar": ["7223"],
+      "benzerAd": "TORNA|FREZE|CNC"
+    },
+    {
+      "ad": "Kalıpçılık",
+      "kodlar": ["7222"],
+      "benzerAd": "KALIP"
+    },
+    {
+      "ad": "Motorlu araç tamiri",
+      "kodlar": ["7231"],
+      "benzerAd": "OTO|MOTOR"
+    },
+    {
+      "ad": "Oto boya",
+      "kodlar": ["7132"],
+      "benzerAd": "BOYA"
+    },
+    {
+      "ad": "Sıhhi tesisat / doğal gaz",
+      "kodlar": ["7126"],
+      "benzerAd": "TESISATCI|DOGAL ?GAZ"
+    },
+    {
+      "ad": "Soğutma ve iklimlendirme",
+      "kodlar": ["7127"],
+      "benzerAd": "SOGUTMA|KLIMA|IKLIMLENDIRME"
+    },
+    {
+      "ad": "Mobilya",
+      "kodlar": ["7522", "7523"],
+      "benzerAd": "MOBILYA|MARANGOZ"
+    },
+    {
+      "ad": "Ahşap doğrama",
+      "kodlar": ["7115"],
+      "benzerAd": "DOGRAMA|MARANGOZ"
+    },
+    {
+      "ad": "Döşemecilik",
+      "kodlar": ["7534"],
+      "benzerAd": "DOSEME"
+    },
+    {
+      "ad": "Terzilik / konfeksiyon",
+      "kodlar": ["7531", "8153"],
+      "benzerAd": "TERZI|DIKIS|KONFEKSIYON"
+    },
+    {
+      "ad": "Ayakkabıcılık",
+      "kodlar": ["7536"],
+      "benzerAd": "AYAKKABI"
+    },
+    {
+      "ad": "Duvarcılık",
+      "kodlar": ["7112"],
+      "benzerAd": "DUVARCI"
+    },
+    {
+      "ad": "Sıva",
+      "kodlar": ["7123"],
+      "benzerAd": "SIVA"
+    },
+    {
+      "ad": "Seramik / fayans",
+      "kodlar": ["7122"],
+      "benzerAd": "SERAMIK|FAYANS"
+    },
+    {
+      "ad": "Boya badana",
+      "kodlar": ["7131"],
+      "benzerAd": "BOYA"
+    },
+    {
+      "ad": "Camcılık",
+      "kodlar": ["7125"],
+      "benzerAd": "CAMCI"
+    },
+    {
+      "ad": "Matbaa",
+      "kodlar": ["7322"],
+      "benzerAd": "MATBAA|BASKI"
+    },
+    {
+      "ad": "Kuyumculuk",
+      "kodlar": ["7313"],
+      "benzerAd": "KUYUM"
+    }
+  ],
+  "meslekGruplari": {
+    "3313": "Muhasebe meslek elemanları",
+    "4110": "Büro elemanları",
+    "4311": "Muhasebe büro elemanları",
+    "5120": "Aşçılar",
+    "5131": "Garsonlar",
+    "5132": "Barmenler",
+    "5141": "Kuaför ve berberler",
+    "5142": "Güzellik uzmanları",
+    "5223": "Mağaza satış elemanları",
+    "5230": "Kasiyerler",
+    "5311": "Çocuk bakıcıları",
+    "7112": "Duvarcılar",
+    "7115": "Marangoz ve doğramacılar",
+    "7122": "Zemin ve fayans kaplamacılar",
+    "7123": "Sıvacılar",
+    "7125": "Camcılar",
+    "7126": "Su ve gaz tesisatçıları",
+    "7127": "İklimlendirme ve soğutma tesisatçıları",
+    "7131": "Boyacılar",
+    "7132": "Püskürtme boyacı ve vernikçiler",
+    "7212": "Kaynakçılar",
+    "7213": "Sac işçileri",
+    "7214": "Çelik yapı hazırlama ve montaj",
+    "7222": "Takım ve kalıp yapımcıları",
+    "7223": "Metal işleme tezgâhı operatörleri",
+    "7231": "Motorlu taşıt tamircileri",
+    "7233": "Tarım ve sanayi makinesi tamircileri",
+    "7313": "Kuyumcular",
+    "7322": "Matbaacılar",
+    "7411": "Bina elektrikçileri",
+    "7412": "Elektrik teknisyen ve tamircileri",
+    "7421": "Elektronik teknisyen ve tamircileri",
+    "7422": "Bilgi ve iletişim teknolojisi kurulum ve bakımı",
+    "7511": "Kasaplar",
+    "7512": "Fırıncı, pastacı ve şekerlemeciler",
+    "7522": "Mobilya yapımcıları",
+    "7523": "Ağaç işleme makinesi operatörleri",
+    "7531": "Terziler",
+    "7533": "Dikiş ve nakış işleri",
+    "7534": "Döşemeciler",
+    "7536": "Ayakkabıcılar",
+    "8153": "Dikiş makinesi operatörleri",
+    "8322": "Otomobil ve kamyonet sürücüleri",
+    "8332": "Kamyon sürücüleri",
+    "9112": "Temizlik görevlileri",
+    "9313": "İnşaat işçileri",
+    "9329": "İmalat işçileri",
+    "9333": "Yük taşıma işçileri",
+    "9411": "Fast food hazırlayanlar",
+    "9412": "Mutfak yardımcıları ve çaycılar"
+  }
+}

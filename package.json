@@ -1,0 +1,108 @@
+{
+  "name": "mesemsuite",
+  "productName": "MESEMSUITE",
+  "version": "0.1.0",
+  "description": "Mesleki eğitim merkezleri için belge araçları",
+  "author": "batuhanzi",
+  "private": true,
+  "type": "module",
+  "main": "derlenen/ana.cjs",
+  "guncellemeDeposu": "batuhanzi/mesemsuite",
+  "scripts": {
+    "denetle": "node betikler/gizlilik-denetimi.mjs --hepsi",
+    "tip": "tsc",
+    "test": "vitest run",
+    "derle": "vite build && node betikler/ana-derle.mjs && node betikler/lisanslar.mjs",
+    "basla": "npm run derle && electron .",
+    "paketle": "npm run denetle && npm run tip && npm test && npm run derle && electron-builder --win --publish never"
+  },
+  "build": {
+    "appId": "tr.mesemsuite.app",
+    "directories": {
+      "output": "cikti",
+      "buildResources": "simge"
+    },
+    "files": [
+      "derlenen/**",
+      "package.json",
+      "!node_modules/**",
+      "!derlenen/*.txt"
+    ],
+    "electronLanguages": [
+      "tr",
+      "en-US"
+    ],
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true
+    },
+    "win": {
+      "icon": "simge/icon.png",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "deleteAppDataOnUninstall": true,
+      "installerLanguages": [
+        "tr_TR"
+      ],
+      "language": "1055",
+      "artifactName": "MESEMSUITE-Kurulum-${version}.${ext}"
+    },
+    "portable": {
+      "requestExecutionLevel": "user",
+      "artifactName": "MESEMSUITE-Kurulumsuz-${version}.${ext}"
+    },
+    "extraResources": [
+      {
+        "from": "derlenen/ACIK-KAYNAK-LISANSLARI.txt",
+        "to": "ACIK-KAYNAK-LISANSLARI.txt"
+      },
+      {
+        "from": "LICENSE",
+        "to": "LICENSE.txt"
+      }
+    ]
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "electron": "^45.8.3",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "pdfjs-dist": "^6.5.438",
+    "prettier": "^3.10.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/batuhanzi/mesemsuite",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/batuhanzi/mesemsuite.git"
+  }
+}

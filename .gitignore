@@ -1,0 +1,14 @@
+node_modules/
+derlenen/
+cikti/
+# Gerçek belgeler hiçbir zaman depoya girmez
+*.pdf
+*.doc*
+*.xls*
+*.csv
+*.jpg
+*.jpeg
+*.png
+*.zip
+!simge/icon.png
+örnek belgeler/
