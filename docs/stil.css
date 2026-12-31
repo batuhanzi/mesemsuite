@@ -243,6 +243,9 @@ svg {
 .iki > :first-child p {
   margin-top: 14px;
 }
+#araclar .ic + .ic {
+  padding-top: 0;
+}
 .ozellikler {
   display: flex;
   flex-direction: column;

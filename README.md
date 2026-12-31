@@ -25,7 +25,7 @@ Programın dijital imzası yok. Bu yüzden indirdiğiniz dosyayı ilk açışın
 - **PDF Araçları**: PDF'leri ve fotoğrafları (JPG, PNG) birleştirir, böler; sayfaları sıralar, döndürür, siler. Dosyayı istenen boyuta küçültür, T.C. kimlik no gibi bilgileri kalıcı olarak karartır.
 - **Dosya Dönüştürme**: Word ve Excel dosyalarını PDF'e, PDF ve Excel dosyalarını Word'e çevirir. Bilgisayarda Office kurulu olması gerekmez.
 
-Araçlar açılan dosyalara dokunmaz, yeni dosya oluşturur. PDF Araçları ve Dosya Dönüştürme 0.3.0 sürümüyle gelecek.
+Araçlar açılan dosyalara dokunmaz, yeni dosya oluşturur.
 
 ## Geliştirme
 
