@@ -137,7 +137,7 @@ export function DosyaDugmesi({
 /** Belgenin sayfanın herhangi bir yerine bırakılabildiği sayfa düzeni. */
 export function Sayfa(p: {
   baslik: string;
-  aciklama?: string;
+  aciklama?: ReactNode;
   dugmeler?: ReactNode;
   ekle: (d: File[]) => void;
   okunuyor?: boolean;
@@ -172,7 +172,7 @@ export function Sayfa(p: {
       <header className="mb-6 flex flex-wrap items-start gap-4 print:hidden">
         <div className="flex-1">
           <h2 className="text-[32px] leading-tight font-semibold">{p.baslik}</h2>
-          {p.aciklama && <p className="mt-1.5 text-soluk">{p.aciklama}</p>}
+          {p.aciklama && <div className="mt-1.5 text-soluk">{p.aciklama}</div>}
         </div>
         {p.dugmeler}
       </header>

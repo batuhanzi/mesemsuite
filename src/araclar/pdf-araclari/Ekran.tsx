@@ -22,6 +22,7 @@ import {
 import { parolaHatasiMi, ParolaKutusu, Secenek } from '../../ekran/secenek';
 import SayfaResmi from '../../ekran/SayfaResmi';
 import type { AracProps } from '../arac';
+import DosyaOzeti from './DosyaOzeti';
 import { fotograftanPdf } from './fotograf';
 import { type Bicim, icerikNo, kaydir, type Kaynak, kaynakYap, olustur, parcalar, type Sayfa, tasi } from './islem';
 import { type Alan as KarartmaAlani, boya, cevirYer, karart } from './karart';
@@ -404,7 +405,16 @@ export default function PdfAraclari({ gelen }: AracProps) {
   return (
     <SayfaDuzeni
       baslik="PDF Araçları"
-      aciklama={`${kullanilan.length} dosya, ${sayfalar.length} sayfa`}
+      aciklama={
+        <DosyaOzeti
+          dosyalar={kullanilan.map((b) => ({
+            id: b.id,
+            ad: b.dosya.name,
+            sayfa: sayfalar.filter((s) => s.kaynak === b.id).length,
+            boyut: b.dosya.size,
+          }))}
+        />
+      }
       ekle={ekle}
       okunuyor={okunuyor || kaydediyor}
       dugmeler={
