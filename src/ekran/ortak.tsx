@@ -198,7 +198,9 @@ export const BirakmaAlani = ({
     </section>
     {dene && (
       <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
-        <p className="text-center text-soluk">Belgeniz yanınızda değil mi? Uydurma bir örnekle nasıl çalıştığını görün.</p>
+        <p className="text-center text-soluk">
+          Belgeniz yanınızda değil mi? Uydurma bir örnekle nasıl çalıştığını görün.
+        </p>
         <Dugme onClick={dene}>Dene</Dugme>
       </div>
     )}
