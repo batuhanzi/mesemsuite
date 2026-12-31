@@ -26,6 +26,7 @@ import { fotograftanPdf } from './fotograf';
 import { type Bicim, icerikNo, kaydir, type Kaynak, kaynakYap, olustur, parcalar, type Sayfa, tasi } from './islem';
 import { type Alan as KarartmaAlani, boya, cevirYer, karart } from './karart';
 import KarartEkrani from './KarartEkrani';
+import Onizleme from './Onizleme';
 import { ADIMLAR, type Ayar, kucult, OLAGAN, sigdir } from './kucult';
 
 interface Belge extends Kaynak {
@@ -61,6 +62,7 @@ const SIMGE = {
   sil: ['M5 7h14M10 7V4h4v3', 'M7 7l1 13h8l1-13'],
   once: ['M15 5l-7 7 7 7'],
   sonra: ['M9 5l7 7-7 7'],
+  buyut: ['M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L20 20', 'M7.5 10.5h6M10.5 7.5v6'],
   arti: ['M12 5v14M5 12h14'],
   karart: ['M4 6h16v12H4z', 'M8 10h8M8 12h8M8 14h8'],
 };
@@ -114,7 +116,9 @@ export default function PdfAraclari({ gelen }: AracProps) {
   const [boyutSecimi, setBoyutSecimi] = useState<BoyutSecimi>('asil');
   const [sinirYazisi, setSinirYazisi] = useState('2');
   const [hedef, setHedef] = useState<Hedef | 'hata' | null>(null);
-  const [karartilacak, setKarartilacak] = useState<string | null>(null);
+  /** Karartma ekranı açıkken seçili olan sayfalar; boşsa hepsi. */
+  const [karartilacak, setKarartilacak] = useState<ReadonlySet<string> | null>(null);
+  const [buyuk, setBuyuk] = useState<string | null>(null);
   const [yazilanAd, setYazilanAd] = useState<string | null>(null);
   const [boyut, setBoyut] = useState<Boyut | null>(null);
   const [kaydediyor, setKaydediyor] = useState(false);
@@ -148,6 +152,7 @@ export default function PdfAraclari({ gelen }: AracProps) {
     setSinirYazisi('2');
     setHedef(null);
     setKarartilacak(null);
+    setBuyuk(null);
     setYazilanAd(null);
     setBoyut(null);
     setKayit(null);
@@ -385,7 +390,7 @@ export default function PdfAraclari({ gelen }: AracProps) {
       <KarartEkrani
         sayfalar={sayfalar}
         belgeler={belgeler}
-        ilk={karartilacak}
+        secili={karartilacak}
         vazgec={() => setKarartilacak(null)}
         bitir={async (alanlar) => {
           const yeni: Sayfa[] = [];
@@ -431,11 +436,7 @@ export default function PdfAraclari({ gelen }: AracProps) {
                 <Simge yollar={SIMGE.saga} boy={18} />
                 Sağa döndür
               </Dugme>
-              <Dugme
-                className={ikonlu}
-                disabled={!secili.size}
-                onClick={() => setKarartilacak(sayfalar.find((s) => secili.has(s.id))!.id)}
-              >
+              <Dugme className={ikonlu} disabled={!sayfalar.length} onClick={() => setKarartilacak(secili)}>
                 <Simge yollar={SIMGE.karart} boy={18} />
                 Karart
               </Dugme>
@@ -456,6 +457,7 @@ export default function PdfAraclari({ gelen }: AracProps) {
             belgeler={belgeler}
             secili={secili}
             setSecili={setSecili}
+            buyut={setBuyuk}
             tasi={(tasinan, hedef, arkasina) => duzenle(tasi(sayfalar, tasinan, hedef, arkasina))}
           />
           <div className="flex flex-wrap items-center gap-2.5">
@@ -567,6 +569,7 @@ export default function PdfAraclari({ gelen }: AracProps) {
           )}
         </aside>
       </div>
+      {buyuk && <Onizleme sayfalar={sayfalar} belgeler={belgeler} ilk={buyuk} kapat={() => setBuyuk(null)} />}
       <AltBilgi />
     </SayfaDuzeni>
   );
@@ -577,6 +580,7 @@ function Izgara(p: {
   belgeler: Belge[];
   secili: ReadonlySet<string>;
   setSecili: (s: ReadonlySet<string>) => void;
+  buyut: (id: string) => void;
   tasi: (tasinan: ReadonlySet<string>, hedef: string, arkasina: boolean) => void;
 }) {
   const [tasinan, setTasinan] = useState<ReadonlySet<string>>(new Set());
@@ -602,7 +606,7 @@ function Izgara(p: {
           <li
             key={s.id}
             draggable
-            className={`relative ${tasinan.has(s.id) ? 'opacity-40' : ''}`}
+            className={`group/sayfacik relative ${tasinan.has(s.id) ? 'opacity-40' : ''}`}
             onDragStart={(e) => {
               e.dataTransfer.effectAllowed = 'move';
               e.dataTransfer.setData('text/plain', '');
@@ -652,6 +656,15 @@ function Izgara(p: {
                 </span>
               )}
             </label>
+            <button
+              type="button"
+              aria-label={`${i + 1}. sayfayı büyüt`}
+              title="Büyüt"
+              className="absolute top-3 right-3 grid size-9 cursor-pointer place-items-center rounded-md border border-cerceve bg-kutu opacity-0 group-hover/sayfacik:opacity-100 hover:bg-zemin focus-visible:opacity-100 motion-safe:transition-opacity motion-safe:duration-150"
+              onClick={() => p.buyut(s.id)}
+            >
+              <Simge yollar={SIMGE.buyut} boy={18} />
+            </button>
           </li>
         );
       })}

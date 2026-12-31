@@ -1,7 +1,7 @@
 import { type PointerEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { type PdfBelge, sayfaCiz } from '../../belge/pdfOku';
 import { sayfaOku } from '../../belge/pdfYazi';
-import { AltBilgi, Dugme, Sayfa as SayfaDuzeni, Simge } from '../../ekran/ortak';
+import { AltBilgi, BaglantiDugmesi, Dugme, Sayfa as SayfaDuzeni, Simge, UYARI } from '../../ekran/ortak';
 import SayfaResmi from '../../ekran/SayfaResmi';
 import type { Sayfa } from './islem';
 import { type Alan, boya, cevirYer, icinde, tcBul, type Yer } from './karart';
@@ -28,12 +28,16 @@ const sayfalarda = (l: number[]) => `${l.length > 1 ? `${l.slice(0, -1).join('.,
 export default function KarartEkrani(p: {
   sayfalar: Sayfa[];
   belgeler: Belge[];
-  ilk: string;
+  /** Seçilen sayfalar; boşsa hepsi gösterilir. */
+  secili: ReadonlySet<string>;
   vazgec: () => void;
   bitir: (alanlar: ReadonlyMap<string, Alan[]>) => Promise<void>;
 }) {
   const { sayfalar, belgeler } = p;
-  const [acik, setAcik] = useState(p.ilk);
+  const [secili, setSecili] = useState(p.secili);
+  const gorunen = sayfalar.flatMap((s, i) => (!secili.size || secili.has(s.id) ? [{ s, no: i + 1 }] : []));
+  const ilkSayfa = useRef(gorunen[0].s.id).current;
+  const [acik, setAcik] = useState(ilkSayfa);
   const [alanlar, setAlanlar] = useState<ReadonlyMap<string, Alan[]>>(
     () => new Map(sayfalar.flatMap((s) => (s.karartma ? [[s.id, s.karartma.alanlar] as const] : []))),
   );
@@ -50,8 +54,9 @@ export default function KarartEkrani(p: {
   useEffect(() => {
     let birak = false;
     void (async () => {
-      const ilk = sayfalar.find((s) => s.id === p.ilk)!;
-      for (const s of [ilk, ...sayfalar.filter((x) => x !== ilk)]) {
+      // Önce seçilen sayfalar; ötekilere yalnızca uyarmak için bakılır.
+      const once = (s: Sayfa) => p.secili.has(s.id);
+      for (const s of [...sayfalar.filter(once), ...sayfalar.filter((x) => !once(x))]) {
         if (birak) return;
         let bulgu: Bulgu = { resim: true, tc: [] };
         try {
@@ -69,16 +74,19 @@ export default function KarartEkrani(p: {
     return () => {
       birak = true;
     };
-  }, [sayfalar, belgeler, p.ilk]);
+  }, [sayfalar, belgeler, p.secili]);
 
   const sayfa = sayfalar.find((s) => s.id === acik)!;
   const alinan = (id: string) => alanlar.get(id) ?? [];
   const degistir = (id: string, l: Alan[]) => setAlanlar((m) => new Map(m).set(id, l));
   const kalan = (id: string) =>
     (bulgular.get(id)?.tc ?? []).filter((t) => !alinan(id).some((a) => a.id === t.id || icinde(t, a)));
-  const oneriler = sayfalar.flatMap((s, i) => kalan(s.id).map((t) => ({ sayfa: s.id, no: i + 1, alan: t })));
-  const liste = sayfalar.flatMap((s, i) => alinan(s.id).map((a) => ({ sayfa: s.id, no: i + 1, alan: a })));
-  const oncedenVar = sayfalar.some((s) => s.karartma);
+  const oneriler = gorunen.flatMap(({ s, no }) => kalan(s.id).map((t) => ({ sayfa: s.id, no, alan: t })));
+  const liste = gorunen.flatMap(({ s, no }) => alinan(s.id).map((a) => ({ sayfa: s.id, no, alan: a })));
+  const disarida = sayfalar.flatMap((s, i) =>
+    secili.size && !secili.has(s.id) && kalan(s.id).length ? [{ id: s.id, no: i + 1 }] : [],
+  );
+  const oncedenVar = gorunen.some(({ s }) => s.karartma);
   const bulunanVar = liste.some((l) => l.alan.tc);
   const [bir, n] = [oneriler.length === 1, oneriler.length];
 
@@ -100,19 +108,19 @@ export default function KarartEkrani(p: {
           </div>
           <div className="flex h-[max(460px,calc(100vh-330px))] gap-4">
             <ul className="flex w-26 shrink-0 flex-col gap-2.5 overflow-y-auto pr-2" data-test="karart-sayfalar">
-              {sayfalar.map((s, i) => (
+              {gorunen.map(({ s, no }) => (
                 <li key={s.id}>
                   <button
                     type="button"
-                    ref={s.id === p.ilk ? ilkDugme : undefined}
+                    ref={s.id === ilkSayfa ? ilkDugme : undefined}
                     aria-current={s.id === acik || undefined}
-                    aria-label={`${i + 1}. sayfa${alinan(s.id).length ? ', karartılacak yer var' : ''}`}
+                    aria-label={`${no}. sayfa${alinan(s.id).length ? ', karartılacak yer var' : ''}`}
                     className={`flex w-full cursor-pointer flex-col items-center gap-1.5 rounded-md border-2 p-2 ${s.id === acik ? 'border-vurgu bg-secili' : 'border-transparent bg-zemin'}`}
                     onClick={() => setAcik(s.id)}
                   >
                     <Kucuk pdf={belgeler.find((b) => b.id === s.kaynak)!.pdf} sayfa={s} alanlar={alanlar.get(s.id)} />
                     <span className="flex items-center gap-2 font-semibold tabular-nums">
-                      {i + 1}
+                      {no}
                       {alinan(s.id).length > 0 && <Isaret />}
                     </span>
                   </button>
@@ -158,6 +166,20 @@ export default function KarartEkrani(p: {
               >
                 {bir ? (bulunanVar ? 'Onu da karart' : 'Onu karart') : 'Hepsini karart'}
               </Dugme>
+            </div>
+          )}
+          {disarida.length > 0 && (
+            <div
+              className="flex items-start gap-2.5 rounded-md border border-uyari-cizgi bg-uyari px-3.5 py-3 text-uyari-yazi"
+              data-test="disarida"
+            >
+              <Simge yollar={UYARI} boy={18} className="mt-1" />
+              <p role="status">
+                Seçmediğiniz {sayfalarda(disarida.map((d) => d.no))} da T.C. kimlik no var.{' '}
+                <BaglantiDugmesi onClick={() => setSecili(new Set([...secili, ...disarida.map((d) => d.id)]))}>
+                  {disarida.length > 1 ? 'O sayfaları da göster' : 'O sayfayı da göster'}
+                </BaglantiDugmesi>
+              </p>
             </div>
           )}
           {liste.length > 0 && (
