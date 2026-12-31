@@ -115,6 +115,15 @@ svg {
 .ust a:hover {
   text-decoration: underline;
 }
+.ust .github {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.github svg {
+  fill: currentColor;
+  stroke: none;
+}
 .tanitim {
   display: flex;
   flex-wrap: wrap;
@@ -198,6 +207,10 @@ svg {
 .ilkeler p {
   margin-top: 4px;
   color: var(--soluk);
+}
+.depo {
+  display: inline-block;
+  padding: 8px 0;
 }
 
 .iki {
