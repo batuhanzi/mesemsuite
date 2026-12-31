@@ -1,10 +1,13 @@
 import { app, BrowserWindow, ipcMain, type IpcMainInvokeEvent, Menu, protocol, session, shell } from 'electron';
+import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import paket from '../../package.json';
 import type { Sayfa } from '../ekran/kopru';
 import { ayarOku, ayarYaz, type Tema } from './ayarlar';
-import { denetle, type Durum, indirmeAdresi } from './guncelleme';
+import { dahaYeni, denetle, type Durum, indirmeAdresi, kurulumAdresi } from './guncelleme';
+import { guncelleyici } from './guncelleyici';
 import { cevir, ceviriciKapat } from './cevir';
 import { dosyaAc, dosyayiGoster, klasordeGoster, klasoreYaz, klasorSec, pdfKaydet } from './kaydet';
 
@@ -23,16 +26,42 @@ const TUR: Record<string, string> = {
 const CSP =
   "default-src 'none';script-src 'self';worker-src 'self';style-src 'self';img-src 'self' data:;font-src 'self' data: blob:;connect-src 'self';base-uri 'none';form-action 'none'";
 // Geliştirirken sahte sürüm sunucusuyla denemek için; paketlenmiş programda yok sayılır.
-const dene = app.isPackaged ? {} : { depo: process.env.MESEM_DEPO, api: process.env.MESEM_API };
+const dene = app.isPackaged
+  ? {}
+  : { depo: process.env.MESEM_DEPO, api: process.env.MESEM_API, site: process.env.MESEM_SITE };
 const depo = dene.depo || paket.guncellemeDeposu;
 // Hakkında penceresindeki bağlantılar. Ekran yalnızca adı söyler, adres buradan gelir.
 const SAYFALAR = new Map<unknown, string>([
   ['kaynak', 'https://github.com/batuhanzi/mesemsuite'],
   ['notlar', 'https://batuhanzi.github.io/mesemsuite/notlar.html'],
 ] satisfies [Sayfa, string][]);
-let pencere: BrowserWindow | undefined;
 const AYAR = path.join(app.getPath('userData'), 'ayarlar.json');
 const ayar = ayarOku(AYAR);
+let pencere: BrowserWindow | undefined;
+// Ayrı oturum: Windows'un vekil sunucu ve sertifika ayarlarını kullanır (okul ağları için).
+const getir = (adres: string, istek: RequestInit) =>
+  session.fromPartition('guncelleme').fetch(adres, { ...istek, credentials: 'omit', cache: 'no-store' });
+const guncelle = guncelleyici({
+  klasor: path.join(app.getPath('userData'), 'guncelleme'),
+  surum: app.getVersion(),
+  // Kaldırma programı yalnızca kurulumla gelir; kurulumsuz sürümün yanında bulunmaz.
+  kurulu: existsSync(path.join(path.dirname(app.getPath('exe')), `Uninstall ${app.getName()}.exe`)) || !!dene.site,
+  denetle: () => denetle({ depo, surum: app.getVersion(), api: dene.api, getir }),
+  getir: (surum, signal) => getir(kurulumAdresi(depo, surum, dene.site), { signal }),
+  baslat: async (dosya) => {
+    // Kurulum programı eskisinin kapanmasını bekler, soru sormadan kurar ve programı yeniden açar.
+    const kurulum = spawn(dosya, ['--updated'], { detached: true, stdio: 'ignore' });
+    await new Promise((tamam, hata) => kurulum.once('spawn', tamam).once('error', hata));
+    kurulum.unref();
+    app.quit();
+  },
+  bildir: (d) => {
+    if (pencere && !pencere.isDestroyed()) pencere.webContents.send('guncellemeDurumu', d);
+  },
+});
+/** Bu sürüm ilk kez açılıyorsa ve öncesinde daha eskisi kullanıldıysa program güncellenmiştir. */
+const guncellendi = !!ayar.bilgiSurumu && dahaYeni(app.getVersion(), ayar.bilgiSurumu);
+const kurulanNotlar = guncelle.kurulanNotlar();
 // src/ekran/stil.css içindeki menü ve zemin renkleriyle aynı.
 const RENK = { acik: { menu: '#1B2A41', zemin: '#F4F6F8' }, koyu: { menu: '#0B121C', zemin: '#111927' } };
 const baslikCubugu = (tema: Tema) => ({ color: RENK[tema].menu, symbolColor: '#FFFFFF', height: 36 });
@@ -107,20 +136,19 @@ function dinle<T>(kanal: string, is: (veri: unknown) => T) {
 }
 dinle('surum', () => app.getVersion());
 dinle('guncelleme', async (elle): Promise<Durum> => {
+  await kurulanNotlar;
   // Karar burada verilir: ayar kapalıyken kendiliğinden hiçbir istek çıkmaz.
-  if (elle !== true && !ayar.otomatikDenetim) return { durum: 'denetlenmedi' };
-  return denetle({
-    depo,
-    surum: app.getVersion(),
-    api: dene.api,
-    // Ayrı oturum: Windows'un vekil sunucu ve sertifika ayarlarını kullanır (okul ağları için).
-    getir: (adres, ayar) =>
-      session.fromPartition('guncelleme').fetch(adres, { ...ayar, credentials: 'omit', cache: 'no-store' }),
-  });
+  return guncelle.denetle(elle === true || ayar.otomatikDenetim);
 });
+dinle('guncellendi', async () => (guncellendi ? await kurulanNotlar : null));
+dinle('guncelle', () => void guncelle.indir());
+dinle('guncellemeVazgec', () => guncelle.vazgec());
+dinle('guncellemeKur', () => guncelle.kur());
 dinle('bilgiOkundu', () => {
   ayar.bilgiSurumu = app.getVersion();
   ayarYaz(AYAR, ayar);
+  // Açılışta kurulum programı hâlâ çalıştığı için silinemeyen dosya artık silinebilir.
+  void guncelle.kurulanNotlar();
 });
 dinle('otomatikDenetim', (veri) => {
   ayar.otomatikDenetim = veri === true;

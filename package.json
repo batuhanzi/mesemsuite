@@ -1,7 +1,7 @@
 {
   "name": "mesemsuite",
   "productName": "MESEMSUITE",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Mesleki eğitim merkezleri için belge araçları",
   "author": "batuhanzi",
   "private": true,
@@ -57,6 +57,7 @@
       ]
     },
     "nsis": {
+      "include": "simge/kurulum.nsh",
       "oneClick": true,
       "perMachine": false,
       "deleteAppDataOnUninstall": true,

@@ -1,10 +1,11 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import type { Tema } from '../ana/ayarlar';
-import type { Durum } from '../ana/guncelleme';
+import type { Durum, SurumNotu } from '../ana/guncelleme';
 import type { Arac } from '../araclar/arac';
 import './kopru';
 import Baslangic from './Baslangic';
 import Bilgilendirme from './Bilgilendirme';
+import GuncellemeKutusu from './GuncellemeKutusu';
 import Notlar from './Notlar';
 import { BaglantiDugmesi, Dugme, Simge } from './ortak';
 
@@ -37,6 +38,9 @@ export default function Kabuk() {
   const [gelenler, setGelenler] = useState<Record<string, File[]>>({});
   const [surum, setSurum] = useState('');
   const [guncelleme, setGuncelleme] = useState<Durum | null>(null);
+  const [denetimde, setDenetimde] = useState(true);
+  /** Program yeni güncellendiyse gelen notlar; kutu kapatılınca null olur. */
+  const [yeniNotlar, setYeniNotlar] = useState<SurumNotu[] | null>(null);
   const [tema, setTema] = useState<Tema>(document.documentElement.dataset.tema === 'koyu' ? 'koyu' : 'acik');
   const [otomatik, setOtomatik] = useState(ACILIS.get('denetim') !== 'kapali');
   const [bilgi, setBilgi] = useState(ACILIS.get('bilgi') === 'goster');
@@ -45,14 +49,17 @@ export default function Kabuk() {
   const hakkinda = useRef<HTMLDialogElement>(null);
 
   const denetle = useCallback(async (elle: boolean) => {
-    setGuncelleme(null);
+    setDenetimde(true);
     setGuncelleme(await window.mesem.guncelleme(elle));
+    setDenetimde(false);
   }, []);
   const basladi = useRef(false);
   useEffect(() => {
     if (basladi.current) return;
     basladi.current = true;
     void window.mesem.surum().then(setSurum);
+    window.mesem.guncellemeDurumu(setGuncelleme);
+    void window.mesem.guncellendi().then(setYeniNotlar);
     void denetle(false);
     // Yanlış yere bırakılan dosya pencereyi değiştirmesin.
     for (const t of ['dragover', 'drop']) window.addEventListener(t, (e) => e.preventDefault());
@@ -81,11 +88,19 @@ export default function Kabuk() {
     setBilgi(false);
     void window.mesem.bilgiOkundu();
   };
-  const durum = !guncelleme
-    ? 'Yeni sürüm denetleniyor'
-    : guncelleme.durum === 'yeni'
-      ? `Yeni sürüm var: ${guncelleme.surum}`
-      : YAZI[guncelleme.durum];
+  const yeniSurum = guncelleme && 'surum' in guncelleme ? guncelleme : null;
+  const gosterilen = yeniSurum?.notlar ?? yeniNotlar;
+  const mesgul = guncelleme?.durum === 'iniyor' || guncelleme?.durum === 'inceleniyor';
+  const durum =
+    denetimde || !guncelleme
+      ? 'Yeni sürüm denetleniyor'
+      : mesgul
+        ? 'Yeni sürüm indiriliyor'
+        : guncelleme.durum === 'hazir'
+          ? `${guncelleme.surum} kurulmaya hazır`
+          : 'surum' in guncelleme
+            ? `Yeni sürüm var: ${guncelleme.surum}`
+            : YAZI[guncelleme.durum];
 
   return (
     <div className="grid h-full grid-cols-[250px_1fr] grid-rows-[36px_1fr] select-none print:block print:h-auto">
@@ -130,32 +145,16 @@ export default function Kabuk() {
           </li>
         </ul>
         <div role="status">
-          {guncelleme?.durum === 'yeni' && (
-            <section
-              aria-label="Güncelleme"
-              className="mt-2.5 flex flex-col gap-2 rounded-md bg-menu-secili p-3.5 text-[15px]"
-              data-test="yeni"
-            >
-              <b className="font-semibold">Yeni sürüm hazır: {guncelleme.surum}</b>
-              <button
-                className="min-h-11 cursor-pointer rounded-md bg-white font-semibold text-[#1b2a41] hover:bg-[#eef2f6]"
-                onClick={() => window.mesem.indir()}
-              >
-                İndir
-              </button>
-              {guncelleme.notlar.some((n) => n.metin.trim()) && (
-                <button
-                  className="cursor-pointer self-start py-1 underline"
-                  onClick={() => degisenler.current!.showModal()}
-                >
-                  Neler değişti?
-                </button>
-              )}
-            </section>
-          )}
+          <GuncellemeKutusu
+            durum={guncelleme}
+            guncellendi={!!yeniNotlar}
+            notVar={(gosterilen ?? []).some((n) => n.metin.trim())}
+            notlariAc={() => degisenler.current!.showModal()}
+            kapat={() => setYeniNotlar(null)}
+          />
           <p className="px-3.5 pt-2.5 text-sm text-menu-soluk" data-test="durum">
             Sürüm {surum}
-            {guncelleme?.durum !== 'yeni' && `. ${durum}.`}
+            {!yeniSurum && `. ${durum}.`}
           </p>
         </div>
       </aside>
@@ -217,7 +216,7 @@ export default function Kabuk() {
             Program açılınca yeni sürümü denetle
           </label>
         </fieldset>
-        <Dugme disabled={!guncelleme} onClick={() => denetle(true)}>
+        <Dugme disabled={denetimde || mesgul} onClick={() => denetle(true)}>
           Güncellemeyi denetle
         </Dugme>
         <p className="mt-2 text-[15px] text-soluk">{durum}.</p>
@@ -236,9 +235,9 @@ export default function Kabuk() {
         <h2 id="degisenler-baslik" className="text-[19px] font-semibold">
           Neler değişti?
         </h2>
-        {guncelleme?.durum === 'yeni' && (
+        {gosterilen && (
           <div className="my-4 max-h-80 overflow-y-auto wrap-anywhere">
-            <Notlar surumler={guncelleme.notlar} />
+            <Notlar surumler={gosterilen} />
           </div>
         )}
         <form method="dialog" className="text-right">
@@ -265,7 +264,8 @@ export default function Kabuk() {
           </p>
           <p>
             Açtığınız belgeler bu bilgisayardan çıkmaz, siz kaydetmedikçe kopyaları tutulmaz. Program internete yalnızca
-            yeni sürüm olup olmadığına bakmak için bağlanır. Açılıştaki denetimi Ayarlar’dan kapatabilirsiniz.
+            yeni sürüm olup olmadığına bakmak ve siz isterseniz yeni sürümü indirmek için bağlanır. Açılıştaki denetimi
+            Ayarlar’dan kapatabilirsiniz.
           </p>
           <div className="flex flex-wrap gap-x-6">
             <BaglantiDugmesi role="link" title="Tarayıcıda açılır" onClick={() => window.mesem.sayfaAc('kaynak')}>

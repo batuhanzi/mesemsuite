@@ -1,5 +1,5 @@
 import type { Tema } from '../ana/ayarlar';
-import type { Durum } from '../ana/guncelleme';
+import type { Durum, SurumNotu } from '../ana/guncelleme';
 
 export type KayitSonucu = { durum: 'iptal' | 'hata' } | { durum: 'tamam'; klasor: string; adlar: string[] };
 export interface CeviriIstegi {
@@ -17,6 +17,14 @@ export interface Kopru {
   surum: () => Promise<string>;
   /** elle: kullanıcı düğmeye bastı; açılıştaki denetimde false. */
   guncelleme: (elle: boolean) => Promise<Durum>;
+  /** İndirme ilerledikçe ve güncellemenin durumu değiştikçe çağrılır. */
+  guncellemeDurumu: (bildir: (d: Durum) => void) => void;
+  /** Program yeni güncellendiyse gelen sürümlerin notları (bilinmiyorsa boş), değilse null. */
+  guncellendi: () => Promise<SurumNotu[] | null>;
+  guncelle: () => Promise<void>;
+  guncellemeVazgec: () => Promise<void>;
+  /** Programı kapatır, kurar ve yeniden açar. */
+  guncellemeKur: () => Promise<void>;
   otomatikDenetimKaydet: (acik: boolean) => Promise<void>;
   bilgiOkundu: () => Promise<void>;
   temaKaydet: (tema: Tema) => Promise<void>;
