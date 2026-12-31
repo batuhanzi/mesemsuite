@@ -46,20 +46,29 @@ export function KopyalaDugmesi({
   children: string;
   disabled?: boolean;
 }) {
-  const [durum, setDurum] = useState('');
+  // Yazı kaybolurken de okunabilsin diye onay metni ayrı tutulur.
+  const [onay, setOnay] = useState({ metin: 'Kopyalandı', acik: false });
   useEffect(() => {
-    if (!durum) return;
-    const t = setTimeout(() => setDurum(''), 1500);
+    if (!onay.acik) return;
+    const t = setTimeout(() => setOnay((o) => ({ ...o, acik: false })), 1500);
     return () => clearTimeout(t);
-  }, [durum]);
+  }, [onay]);
   const kopyala = () =>
     navigator.clipboard.writeText(metin()).then(
-      () => setDurum('Kopyalandı'),
-      () => setDurum('Kopyalanamadı'),
+      () => setOnay({ metin: 'Kopyalandı', acik: true }),
+      () => setOnay({ metin: 'Kopyalanamadı', acik: true }),
     );
   return (
     <Dugme onClick={kopyala} {...p}>
-      {durum || children}
+      {/* İkisi üst üste durur; düğmenin genişliği değişmez. */}
+      <span className="grid *:col-start-1 *:row-start-1 motion-safe:*:transition-opacity motion-safe:*:duration-150">
+        <span aria-hidden={onay.acik} className={onay.acik ? 'opacity-0' : ''}>
+          {children}
+        </span>
+        <span aria-hidden={!onay.acik} className={onay.acik ? '' : 'opacity-0'}>
+          {onay.metin}
+        </span>
+      </span>
     </Dugme>
   );
 }
@@ -125,12 +134,14 @@ export function Sayfa(p: {
   aciklama?: string;
   dugmeler?: ReactNode;
   ekle: (d: File[]) => void;
+  okunuyor?: boolean;
   children: ReactNode;
 }) {
   const [uzerinde, setUzerinde] = useState(false);
   return (
     <div
-      className={`flex min-h-full flex-col px-11 pt-9 pb-7 print:p-0 ${uzerinde ? 'bg-secili' : ''}`}
+      data-uzerinde={uzerinde || undefined}
+      className="group/sayfa flex min-h-full flex-col px-11 pt-9 pb-7 data-uzerinde:bg-secili motion-safe:transition-colors motion-safe:duration-150 print:p-0"
       onDragOver={(e) => {
         e.preventDefault();
         setUzerinde(true);
@@ -145,6 +156,11 @@ export function Sayfa(p: {
         if (dosyalar.length) p.ekle(dosyalar);
       }}
     >
+      {p.okunuyor && (
+        <div className="sticky top-0 z-10 -mx-11 -mt-9 mb-9 h-0 print:hidden">
+          <div role="progressbar" aria-label="Belge okunuyor" className="okuma" />
+        </div>
+      )}
       <header className="mb-6 flex flex-wrap items-start gap-4 print:hidden">
         <div className="flex-1">
           <h2 className="text-[32px] leading-tight font-semibold">{p.baslik}</h2>
@@ -166,7 +182,7 @@ export const BirakmaAlani = ({
   aciklama: string;
   children: ReactNode;
 }) => (
-  <section className="flex min-h-70 flex-col items-center justify-center gap-2.5 rounded-md border border-dashed border-cerceve bg-kutu p-8 text-center">
+  <section className="flex min-h-70 flex-col items-center justify-center gap-2.5 rounded-md border border-dashed border-cerceve bg-kutu p-8 text-center group-data-uzerinde/sayfa:border-solid group-data-uzerinde/sayfa:border-vurgu group-data-uzerinde/sayfa:ring-3 group-data-uzerinde/sayfa:ring-vurgu motion-safe:transition-[border-color,box-shadow] motion-safe:duration-150">
     <Simge yollar={['M12 16V5M7 10l5-5 5 5M5 20h14']} boy={38} className="text-vurgu" />
     <h3 className="text-[22px] font-semibold">{baslik}</h3>
     <p className="mb-2.5 max-w-[32em] text-soluk">{aciklama}</p>

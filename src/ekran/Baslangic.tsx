@@ -28,7 +28,12 @@ export default function Baslangic({ araclar, ac, gonder }: Props) {
   }
 
   return (
-    <Sayfa baslik="Belge açın" aciklama="Program belgeyi tanır ve uygun aracı kendisi açar." ekle={ekle}>
+    <Sayfa
+      baslik="Belge açın"
+      aciklama="Program belgeyi tanır ve uygun aracı kendisi açar."
+      ekle={ekle}
+      okunuyor={okunuyor}
+    >
       <div className="flex flex-1 flex-col gap-6">
         {sorunlar.length > 0 && (
           <ul

@@ -67,11 +67,14 @@ async function belgeAc(f: File): Promise<Belge> {
 export default function SgkGunHesabi({ gelen }: AracProps) {
   const [belgeler, setBelgeler] = useState<Belge[]>([]);
   const [aktifId, setAktifId] = useState('');
+  const [okunan, setOkunan] = useState(0);
+  const okunuyor = okunan > 0;
   const aktif = belgeler.find((b) => b.id === aktifId) ?? belgeler.at(-1);
 
   async function ekle(dosyalar: File[]) {
     if (!dosyalar.length) return;
-    const yeni = await Promise.all(dosyalar.map(belgeAc));
+    setOkunan((n) => n + 1);
+    const yeni = await Promise.all(dosyalar.map(belgeAc)).finally(() => setOkunan((n) => n - 1));
     setBelgeler((l) => [...l, ...yeni]);
     setAktifId(yeni.at(-1)!.id);
   }
@@ -110,7 +113,7 @@ export default function SgkGunHesabi({ gelen }: AracProps) {
       ))}
       <DosyaDugmesi ikincil ekle={ekle}>
         <Simge yollar={['M12 5v14M5 12h14']} boy={18} />
-        Belge ekle
+        {okunuyor ? 'Belge okunuyor…' : 'Belge ekle'}
       </DosyaDugmesi>
     </div>
   );
@@ -124,6 +127,7 @@ export default function SgkGunHesabi({ gelen }: AracProps) {
         ad={dokum.ad || aktif.dosya}
         ayar={aktif.ayar}
         ekle={ekle}
+        okunuyor={okunuyor}
         sekmeler={sekmeler}
         setAyar={(a) => degistir(aktif.id, { ayar: { ...aktif.ayar, ...a } })}
         setRows={(rows) => degistir(aktif.id, { dokum: { ...dokum, rows } })}
@@ -131,7 +135,7 @@ export default function SgkGunHesabi({ gelen }: AracProps) {
     );
   }
   return (
-    <Sayfa baslik="SGK Gün Hesabı" ekle={ekle}>
+    <Sayfa baslik="SGK Gün Hesabı" ekle={ekle} okunuyor={okunuyor}>
       {aktif ? (
         <>
           {sekmeler}
@@ -142,7 +146,7 @@ export default function SgkGunHesabi({ gelen }: AracProps) {
       ) : (
         <div className="mb-6">
           <BirakmaAlani
-            baslik="Hizmet dökümü PDF’ini buraya bırakın"
+            baslik={okunuyor ? 'Belge okunuyor…' : 'Hizmet dökümü PDF’ini buraya bırakın'}
             aciklama="e-Devlet’ten indirilen belgeyi okur, meslek koduna ve iş yerine göre günleri toplar. Birden fazla belge bırakabilirsiniz."
           >
             <DosyaDugmesi ekle={ekle}>Belge aç</DosyaDugmesi>
@@ -159,6 +163,7 @@ interface EkranProps {
   ad: string;
   ayar: Ayar;
   ekle: (d: File[]) => void;
+  okunuyor: boolean;
   sekmeler: ReactNode;
   setAyar: (a: Partial<Ayar>) => void;
   setRows: (rows: Kayit[]) => void;
@@ -167,7 +172,7 @@ interface EkranProps {
 const TAMAM = ['M5 12.5l4.5 4.5L19 7.5'];
 const UYARI = ['M12 4l9 16H3z', 'M12 10v4M12 17v.01'];
 
-function BelgeEkrani({ dokum, ad, ayar, ekle, sekmeler, setAyar, setRows }: EkranProps) {
+function BelgeEkrani({ dokum, ad, ayar, ekle, okunuyor, sekmeler, setAyar, setRows }: EkranProps) {
   const [satirlarAcik, setSatirlarAcik] = useState(!dokum.rows.length || dokum.supheli.length > 0);
   const kontrol = kontrolEt(dokum);
   const secimVar = ayar.secili.size > 0;
@@ -189,6 +194,7 @@ function BelgeEkrani({ dokum, ad, ayar, ekle, sekmeler, setAyar, setRows }: Ekra
     <Sayfa
       baslik="SGK Gün Hesabı"
       ekle={ekle}
+      okunuyor={okunuyor}
       dugmeler={
         <div className="flex flex-wrap gap-2.5">
           <KopyalaDugmesi disabled={!secimVar} metin={() => ozetMetni(dokum, ayar, ad)}>
