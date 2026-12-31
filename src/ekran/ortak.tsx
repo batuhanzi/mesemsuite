@@ -182,11 +182,15 @@ export const BirakmaAlani = ({
   aciklama: string;
   children: ReactNode;
 }) => (
-  <section className="flex min-h-70 flex-col items-center justify-center gap-2.5 rounded-md border border-dashed border-cerceve bg-kutu p-8 text-center group-data-uzerinde/sayfa:border-solid group-data-uzerinde/sayfa:border-vurgu group-data-uzerinde/sayfa:ring-3 group-data-uzerinde/sayfa:ring-vurgu motion-safe:transition-[border-color,box-shadow] motion-safe:duration-150">
-    <Simge yollar={['M12 16V5M7 10l5-5 5 5M5 20h14']} boy={38} className="text-vurgu" />
-    <h3 className="text-[22px] font-semibold">{baslik}</h3>
-    <p className="mb-2.5 max-w-[32em] text-soluk">{aciklama}</p>
-    {children}
+  <section className="relative flex min-h-70 items-center justify-center rounded-md border border-dashed border-cerceve bg-kutu p-8 text-center group-data-uzerinde/sayfa:border-solid group-data-uzerinde/sayfa:border-vurgu group-data-uzerinde/sayfa:ring-2 group-data-uzerinde/sayfa:ring-vurgu motion-safe:transition-[border-color,box-shadow] motion-safe:duration-150">
+    <span aria-hidden="true" className="daralan" />
+    <span aria-hidden="true" className="daralan [animation-delay:-2.5s]" />
+    <div className="birakma-yazisi relative flex flex-col items-center gap-2.5">
+      <Simge yollar={['M12 16V5M7 10l5-5 5 5M5 20h14']} boy={38} className="text-vurgu" />
+      <h3 className="text-[22px] font-semibold">{baslik}</h3>
+      <p className="mb-2.5 max-w-[32em] text-soluk">{aciklama}</p>
+      {children}
+    </div>
   </section>
 );
 

@@ -99,6 +99,13 @@
 }
 
 @layer components {
+  /* Belge sürüklenirken kenardan ortaya küçülüp kaybolan ince çerçeve; yalnızca sürüklerken vardır. */
+  .daralan {
+    @apply pointer-events-none absolute inset-0 hidden rounded-md border-2 border-vurgu opacity-0;
+  }
+  .birakma-yazisi {
+    anchor-name: --birakma-yazisi;
+  }
   /* Belge okunurken sayfanın üstünde duran çizgi. Kısa okumalarda yanıp sönmesin diye biraz geç belirir. */
   .okuma {
     @apply absolute inset-x-0 top-0 h-1 overflow-hidden bg-cizgi;
@@ -127,6 +134,10 @@
       animation: okuma 1.2s linear infinite;
     }
   }
+  [data-uzerinde] .daralan {
+    display: block;
+    animation: daral 5s linear infinite;
+  }
   dialog[open],
   dialog[open]::backdrop {
     animation: belir 150ms ease-out;
@@ -134,6 +145,26 @@
 }
 @keyframes belir {
   from {
+    opacity: 0;
+  }
+}
+/* Alanın boyu ne olursa olsun yazıya ve düğmeye değmeden biter. */
+@keyframes daral {
+  0% {
+    inset: 0;
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.55;
+  }
+  70% {
+    opacity: 0.25;
+  }
+  100% {
+    top: calc(anchor(--birakma-yazisi top) - 4px);
+    right: calc(anchor(--birakma-yazisi right) - 20px);
+    bottom: calc(anchor(--birakma-yazisi bottom) - 4px);
+    left: calc(anchor(--birakma-yazisi left) - 20px);
     opacity: 0;
   }
 }
