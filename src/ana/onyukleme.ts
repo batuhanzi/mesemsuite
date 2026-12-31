@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from 'electron';
+import { contextBridge, ipcRenderer, webUtils } from 'electron';
 import type { Kopru } from '../ekran/kopru';
 
 contextBridge.exposeInMainWorld('mesem', {
@@ -7,6 +7,9 @@ contextBridge.exposeInMainWorld('mesem', {
   otomatikDenetimKaydet: (acik) => ipcRenderer.invoke('otomatikDenetim', acik),
   bilgiOkundu: () => ipcRenderer.invoke('bilgiOkundu'),
   temaKaydet: (tema) => ipcRenderer.invoke('tema', tema),
+  pdfKaydet: (ad, dosyalar, acik) =>
+    ipcRenderer.invoke('pdfKaydet', { ad, dosyalar, acik: acik.map((f) => webUtils.getPathForFile(f)) }),
+  klasordeGoster: () => ipcRenderer.invoke('klasordeGoster'),
   sayfaAc: (sayfa) => ipcRenderer.invoke('sayfaAc', sayfa),
   indir: () => ipcRenderer.invoke('indir'),
 } satisfies Kopru);

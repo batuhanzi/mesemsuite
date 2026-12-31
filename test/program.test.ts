@@ -4,6 +4,7 @@ import path from 'node:path';
 import { expect, test } from 'vitest';
 import { gecerliTc, sorun } from '../betikler/gizlilik-denetimi.mjs';
 import { ayarOku, ayarYaz } from '../src/ana/ayarlar';
+import { dosyaAdi, siraliAdlar } from '../src/ana/dosyaAdi';
 import { denetle, indirmeAdresi } from '../src/ana/guncelleme';
 import { bloklar, parcala } from '../src/ekran/bicim';
 
@@ -96,4 +97,13 @@ test('sürüm notlarının biçimi', () => {
     { tur: 'yazi', parcalar: [duz('son')] },
   ]);
   expect(bloklar('')).toEqual([]);
+});
+test('kaydedilen dosya adları', () => {
+  expect(dosyaAdi('Öğrenci evrakı')).toBe('Öğrenci evrakı');
+  expect(dosyaAdi('..\\..\\x/y:z?.pdf')).toBe('x y z');
+  expect(dosyaAdi('CON')).toBe('Belge');
+  expect(dosyaAdi(null)).toBe('Belge');
+  const olan = new Set(['A 2.pdf', 'A (2) 1.pdf']);
+  expect(siraliAdlar('A', 2, (x) => olan.has(x))).toEqual(['A (3) 1.pdf', 'A (3) 2.pdf']);
+  expect(siraliAdlar('B', 2, (x) => olan.has(x))).toEqual(['B 1.pdf', 'B 2.pdf']);
 });

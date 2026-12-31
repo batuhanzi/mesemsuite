@@ -150,5 +150,6 @@ test('hizmet dökümünü tanır, başka belgeyi tanımaz', async () => {
     },
   );
   expect([...s.araclara]).toEqual([['sgk', [{ name: 'a' }]]]);
-  expect(s.sorunlar.map((q) => q.neden.split(/[ .,]/)[0])).toEqual(['tanınamadı', 'taranmış', 'parolalı', 'açılamadı']);
+  expect(s.taninmayan.map((q) => q.name)).toEqual(['baska', 'bos', 'kilitli']);
+  expect(s.sorunlar.map((q) => q.ad)).toEqual(['bozuk']);
 });

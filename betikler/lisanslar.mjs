@@ -1,6 +1,18 @@
 // Programın içine giren açık kaynak parçaların lisanslarını paket için tek dosyada toplar.
 import fs from 'node:fs';
-const metin = ['pdfjs-dist', 'react', 'react-dom', 'scheduler', 'tailwindcss'].map((ad) => {
+const metin = [
+  '@cantoo/pdf-lib',
+  'culori',
+  'fflate',
+  'html-entities',
+  'node-html-better-parser',
+  'pdfjs-dist',
+  'react',
+  'react-dom',
+  'scheduler',
+  'tailwindcss',
+  'tslib',
+].map((ad) => {
   const k = `node_modules/${ad}`;
   const { version, license } = JSON.parse(fs.readFileSync(`${k}/package.json`, 'utf8'));
   const dosya = fs.readdirSync(k).find((f) => /^licen[sc]e/i.test(f));

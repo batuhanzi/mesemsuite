@@ -62,10 +62,11 @@ export default function Kabuk() {
     setAcik(id);
     if (id !== BASLANGIC) setAcilanlar((l) => (l.includes(id) ? l : [...l, id]));
   };
-  const gonder = (belgeler: Map<string, File[]>) => {
+  /** `gec` false ise belgeler arkada açılır, başlangıç ekranında kalınır. */
+  const gonder = (belgeler: Map<string, File[]>, gec: boolean) => {
     setGelenler((g) => ({ ...g, ...Object.fromEntries(belgeler) }));
     setAcilanlar((l) => [...new Set([...l, ...belgeler.keys()])]);
-    setAcik([...belgeler.keys()].at(-1)!);
+    if (gec) setAcik([...belgeler.keys()].at(-1)!);
   };
   const temaSec = (t: Tema) => {
     setTema(t);
@@ -263,8 +264,8 @@ export default function Kabuk() {
             yalnızca referans amaçlıdır. Son kontrollerin belgenin aslından yapılması şiddetle tavsiye edilir.
           </p>
           <p>
-            Açtığınız belgeler bu bilgisayardan çıkmaz ve kaydedilmez. Program internete yalnızca yeni sürüm olup
-            olmadığına bakmak için bağlanır. Açılıştaki denetimi Ayarlar’dan kapatabilirsiniz.
+            Açtığınız belgeler bu bilgisayardan çıkmaz, siz kaydetmedikçe kopyaları tutulmaz. Program internete yalnızca
+            yeni sürüm olup olmadığına bakmak için bağlanır. Açılıştaki denetimi Ayarlar’dan kapatabilirsiniz.
           </p>
           <div className="flex flex-wrap gap-x-6">
             <BaglantiDugmesi role="link" title="Tarayıcıda açılır" onClick={() => window.mesem.sayfaAc('kaynak')}>

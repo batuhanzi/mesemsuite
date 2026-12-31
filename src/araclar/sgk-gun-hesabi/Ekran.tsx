@@ -10,6 +10,7 @@ import {
   GIRDI,
   Kart,
   KopyalaDugmesi,
+  OrnekNotu,
   Kutu,
   Sayfa,
   Simge,
@@ -232,15 +233,7 @@ function BelgeEkrani({ dokum, ad, ayar, ekle, okunuyor, sekmeler, ornekKapat, se
     >
       {sekmeler}
       <div className="@container print:hidden">
-        {ornekKapat && (
-          <div
-            className="mb-4.5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md border border-vurgu bg-secili py-2 pr-2 pl-4"
-            data-test="ornek"
-          >
-            <p className="flex-1 font-semibold">{ORNEK_YAZISI}</p>
-            <Dugme onClick={ornekKapat}>Örneği kapat</Dugme>
-          </div>
-        )}
+        {ornekKapat && <OrnekNotu kapat={ornekKapat}>{ORNEK_YAZISI}</OrnekNotu>}
         {uyarilar.length > 0 && (
           <div className="mb-4.5 flex gap-3 rounded-md border border-uyari-cizgi bg-uyari px-4 py-2.5 text-uyari-yazi">
             <Simge yollar={UYARI} boy={24} />

@@ -4,8 +4,37 @@ import type { Oge } from './oge';
 
 pdfjs.GlobalWorkerOptions.workerSrc = isci;
 
+// betikler/ana-derle.mjs bu dosyaları ekranın yanına koyar; hepsi programın içindedir, internetten gelmez.
+const EK = new URL('./pdfjs/', document.baseURI).href;
+/** `data` işçiye taşınır, sonra kullanılamaz; gerekiyorsa kopyası verilmelidir. */
+export const pdfAc = (data: Uint8Array, password?: string) =>
+  pdfjs.getDocument({
+    data,
+    password,
+    verbosity: 0,
+    cMapUrl: EK + 'cmaps/',
+    standardFontDataUrl: EK + 'standard_fonts/',
+    wasmUrl: EK + 'wasm/',
+    // Güvenlik kuralı WebAssembly'ye izin vermez; aynı işi yapan JavaScript kullanılır.
+    useWasm: false,
+  });
+export type PdfBelge = pdfjs.PDFDocumentProxy;
+
+/** Sayfayı tuvale çizer; `en` tuvalin nokta olarak genişliğidir. */
+export async function sayfaCiz(belge: PdfBelge, sira: number, canvas: HTMLCanvasElement, en: number, aci = 0) {
+  const sayfa = await belge.getPage(sira + 1);
+  const rotation = (sayfa.rotate + aci) % 360;
+  const v = sayfa.getViewport({ scale: 1, rotation });
+  // Yatay sayfa da dik sayfayla aynı kutuya sığar.
+  const viewport = sayfa.getViewport({ scale: Math.min(en / v.width, (en * 1.42) / v.height), rotation });
+  canvas.width = Math.ceil(viewport.width);
+  canvas.height = Math.ceil(viewport.height);
+  await sayfa.render({ canvas, viewport }).promise;
+  sayfa.cleanup();
+}
+
 export async function pdfOku(data: Uint8Array): Promise<Oge[][]> {
-  const gorev = pdfjs.getDocument({ data, verbosity: 0 });
+  const gorev = pdfAc(data);
   try {
     const belge = await gorev.promise;
     const sayfalar: Oge[][] = [];

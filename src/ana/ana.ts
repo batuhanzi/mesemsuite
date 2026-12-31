@@ -5,6 +5,7 @@ import paket from '../../package.json';
 import type { Sayfa } from '../ekran/kopru';
 import { ayarOku, ayarYaz, type Tema } from './ayarlar';
 import { denetle, type Durum, indirmeAdresi } from './guncelleme';
+import { klasordeGoster, pdfKaydet } from './kaydet';
 
 // Derlenmiş hâli derlenen/ana.cjs olarak çalışır.
 const EKRAN = path.join(__dirname, 'ekran');
@@ -13,6 +14,10 @@ const TUR: Record<string, string> = {
   '.js': 'text/javascript',
   '.mjs': 'text/javascript',
   '.css': 'text/css',
+  // pdf.js'in yazı tipi ve harf tabloları
+  '.bcmap': 'application/octet-stream',
+  '.pfb': 'application/octet-stream',
+  '.ttf': 'font/ttf',
 };
 const CSP =
   "default-src 'none';script-src 'self';worker-src 'self';style-src 'self';img-src 'self' data:;font-src 'self' data: blob:;connect-src 'self';base-uri 'none';form-action 'none'";
@@ -127,6 +132,8 @@ dinle('tema', (veri) => {
   pencere?.setTitleBarOverlay(baslikCubugu(tema));
   pencere?.setBackgroundColor(RENK[tema].zemin);
 });
+dinle('pdfKaydet', (istek) => pdfKaydet(pencere!, istek));
+dinle('klasordeGoster', () => klasordeGoster());
 dinle('sayfaAc', async (sayfa) => {
   const adres = SAYFALAR.get(sayfa);
   if (adres) await shell.openExternal(adres);

@@ -143,6 +143,8 @@ export function Sayfa(p: {
       data-uzerinde={uzerinde || undefined}
       className="group/sayfa flex min-h-full flex-col px-11 pt-9 pb-7 data-uzerinde:bg-secili motion-safe:transition-colors motion-safe:duration-150 print:p-0"
       onDragOver={(e) => {
+        // Araçların kendi içindeki sürüklemeler dosya taşımaz.
+        if (!e.dataTransfer.types.includes('Files')) return;
         e.preventDefault();
         setUzerinde(true);
       }}
@@ -172,6 +174,17 @@ export function Sayfa(p: {
     </div>
   );
 }
+
+/** Örnek belge açıkken üstte duran not. */
+export const OrnekNotu = ({ children, kapat }: { children: string; kapat: () => void }) => (
+  <div
+    className="mb-4.5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md border border-vurgu bg-secili py-2 pr-2 pl-4"
+    data-test="ornek"
+  >
+    <p className="flex-1 font-semibold">{children}</p>
+    <Dugme onClick={kapat}>Örneği kapat</Dugme>
+  </div>
+);
 
 /** `dene` verilirse alanın altında, aracı örnek bir belgeyle açan düğme çıkar. */
 export const BirakmaAlani = ({

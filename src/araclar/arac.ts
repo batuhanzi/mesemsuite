@@ -14,7 +14,9 @@ export interface Arac {
   /** 24x24 çizgi simgenin yolları. */
   simge: string[];
   /** Belge bu aracın işi mi? Başlangıç ekranı uygun aracı bununla seçer. */
-  tani: (sayfalar: Oge[][]) => boolean | Promise<boolean>;
+  tani?: (sayfalar: Oge[][]) => boolean | Promise<boolean>;
+  /** Her PDF'i alır; tanınmayan belgeler için "ne yapmak istersiniz?" listesinde çıkar. */
+  genel?: true;
   /** Ekran, araç ilk açıldığında yüklenir. */
   yukle: () => Promise<{ default: ComponentType<AracProps> }>;
 }
