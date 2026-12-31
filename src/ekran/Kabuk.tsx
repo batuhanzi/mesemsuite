@@ -4,6 +4,7 @@ import type { Durum } from '../ana/guncelleme';
 import type { Arac } from '../araclar/arac';
 import './kopru';
 import Baslangic from './Baslangic';
+import Bilgilendirme from './Bilgilendirme';
 import Notlar from './Notlar';
 import { Dugme, Simge } from './ortak';
 
@@ -12,6 +13,8 @@ const ARACLAR = Object.entries(moduller)
   .map(([yol, a]) => ({ ...a, id: yol.split('/').at(-2)!, Ekran: lazy(a.yukle) }))
   .sort((a, b) => a.sira - b.sira);
 
+// Ana süreç kayıtlı tercihleri adreste verir; böylece ilk çizim doğru olur.
+const ACILIS = new URLSearchParams(location.search);
 const BOS: File[] = [];
 const BASLANGIC = 'baslangic';
 const SIMGE = {
@@ -35,7 +38,8 @@ export default function Kabuk() {
   const [surum, setSurum] = useState('');
   const [guncelleme, setGuncelleme] = useState<Durum | null>(null);
   const [tema, setTema] = useState<Tema>(document.documentElement.dataset.tema === 'koyu' ? 'koyu' : 'acik');
-  const [otomatik, setOtomatik] = useState(new URLSearchParams(location.search).get('denetim') !== 'kapali');
+  const [otomatik, setOtomatik] = useState(ACILIS.get('denetim') !== 'kapali');
+  const [bilgi, setBilgi] = useState(ACILIS.get('bilgi') === 'goster');
   const ayarlar = useRef<HTMLDialogElement>(null);
   const degisenler = useRef<HTMLDialogElement>(null);
   const hakkinda = useRef<HTMLDialogElement>(null);
@@ -71,6 +75,10 @@ export default function Kabuk() {
   const otomatikSec = (acik: boolean) => {
     setOtomatik(acik);
     void window.mesem.otomatikDenetimKaydet(acik);
+  };
+  const bilgiKapat = () => {
+    setBilgi(false);
+    void window.mesem.bilgiOkundu();
   };
   const durum = !guncelleme
     ? 'Yeni sürüm denetleniyor'
@@ -164,6 +172,8 @@ export default function Kabuk() {
           </div>
         ))}
       </main>
+
+      {bilgi && <Bilgilendirme kapat={bilgiKapat} />}
 
       <dialog
         ref={ayarlar}

@@ -5,6 +5,7 @@ contextBridge.exposeInMainWorld('mesem', {
   surum: () => ipcRenderer.invoke('surum'),
   guncelleme: (elle) => ipcRenderer.invoke('guncelleme', elle),
   otomatikDenetimKaydet: (acik) => ipcRenderer.invoke('otomatikDenetim', acik),
+  bilgiOkundu: () => ipcRenderer.invoke('bilgiOkundu'),
   temaKaydet: (tema) => ipcRenderer.invoke('tema', tema),
   indir: () => ipcRenderer.invoke('indir'),
 } satisfies Kopru);

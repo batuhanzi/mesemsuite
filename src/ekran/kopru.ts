@@ -7,6 +7,7 @@ export interface Kopru {
   /** elle: kullanıcı düğmeye bastı; açılıştaki denetimde false. */
   guncelleme: (elle: boolean) => Promise<Durum>;
   otomatikDenetimKaydet: (acik: boolean) => Promise<void>;
+  bilgiOkundu: () => Promise<void>;
   temaKaydet: (tema: Tema) => Promise<void>;
   indir: () => Promise<void>;
 }

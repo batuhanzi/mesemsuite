@@ -63,13 +63,13 @@ test('gizlilik denetimi', () => {
 });
 test('tercihler saklanır, bozuk ya da eski dosyada varsayılanlar kullanılır', () => {
   const dosya = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'mesem-')), 'ayarlar.json');
-  const varsayilan = { tema: 'acik', otomatikDenetim: true };
+  const varsayilan = { tema: 'acik', otomatikDenetim: true, bilgiSurumu: '' };
   expect(ayarOku(dosya)).toEqual(varsayilan);
-  ayarYaz(dosya, { tema: 'koyu', otomatikDenetim: false });
-  expect(ayarOku(dosya)).toEqual({ tema: 'koyu', otomatikDenetim: false });
+  ayarYaz(dosya, { tema: 'koyu', otomatikDenetim: false, bilgiSurumu: '0.2.0' });
+  expect(ayarOku(dosya)).toEqual({ tema: 'koyu', otomatikDenetim: false, bilgiSurumu: '0.2.0' });
   // 0.1.0 yalnızca temayı yazıyordu.
   fs.writeFileSync(dosya, '{"tema":"koyu"}');
-  expect(ayarOku(dosya)).toEqual({ tema: 'koyu', otomatikDenetim: true });
+  expect(ayarOku(dosya)).toEqual({ tema: 'koyu', otomatikDenetim: true, bilgiSurumu: '' });
   for (const bozuk of ['{bozuk', 'null']) {
     fs.writeFileSync(dosya, bozuk);
     expect(ayarOku(dosya)).toEqual(varsayilan);

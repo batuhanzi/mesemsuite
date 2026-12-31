@@ -81,7 +81,10 @@ function pencereAc() {
     if (!e.url.startsWith('mesem://app/')) e.preventDefault();
   });
   pencere.once('ready-to-show', () => pencere?.show());
-  void pencere.loadURL(`mesem://app/index.html?tema=${tema}&denetim=${otomatikDenetim ? 'acik' : 'kapali'}`);
+  const bilgi = ayar.bilgiSurumu === app.getVersion() ? 'okundu' : 'goster';
+  void pencere.loadURL(
+    `mesem://app/index.html?tema=${tema}&denetim=${otomatikDenetim ? 'acik' : 'kapali'}&bilgi=${bilgi}`,
+  );
 }
 
 function dinle<T>(kanal: string, is: (veri: unknown) => T) {
@@ -102,6 +105,10 @@ dinle('guncelleme', async (elle): Promise<Durum> => {
     getir: (adres, ayar) =>
       session.fromPartition('guncelleme').fetch(adres, { ...ayar, credentials: 'omit', cache: 'no-store' }),
   });
+});
+dinle('bilgiOkundu', () => {
+  ayar.bilgiSurumu = app.getVersion();
+  ayarYaz(AYAR, ayar);
 });
 dinle('otomatikDenetim', (veri) => {
   ayar.otomatikDenetim = veri === true;
