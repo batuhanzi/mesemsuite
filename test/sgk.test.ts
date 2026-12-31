@@ -3,6 +3,7 @@ import { expect, test } from 'vitest';
 import { yonlendir } from '../src/belge/yonlendir';
 import * as C from '../src/araclar/sgk-gun-hesabi/cekirdek';
 import * as S from '../src/araclar/sgk-gun-hesabi/secim';
+import { ornekBelge } from '../src/araclar/sgk-gun-hesabi/ornek';
 
 // Uydurma belgelerden okunmuş metinler; gerçek kişi ya da belge içermez.
 type Ham = [string, number, number, number, number];
@@ -68,6 +69,20 @@ test('iptal, okunamayan satır ve toplam farkı', () => {
   expect(d.supheli).toHaveLength(1);
   expect(C.hesapla(d.rows, asci).toplam).toBe(30);
   expect(d.uyari.some((x) => /tam okunamadı/.test(x))).toBe(true);
+});
+test('"Dene" düğmesinin örneği gerçek belge gibi okunur', () => {
+  const d = C.parse(ornekBelge());
+  expect(C.hizmetDokumuMu(ornekBelge())).toBe(true);
+  expect(d).toMatchObject({ ad: 'ÖRNEK KİŞİ', belgeTarihi: '2025-09-01', uyari: [], supheli: [] });
+  expect(C.kontrolEt(d)).toEqual({ toplam: 2230, toplamTuttu: true, farkYazi: null });
+  expect(S.grupla(d).map((g) => [g.kod, S.kodAdi(d, g.kod), g.gun])).toEqual([
+    ['5120.10', 'Aşçı', 1510],
+    ['5120.22', 'Aşçı Yardımcısı', 540],
+    ['9622.02', 'Beden İşçisi (Genel)', 180],
+  ]);
+  // Adından uydurma olduğu anlaşılmayan iş yeri olmasın.
+  expect(d.rows.every((r) => /^(ÖRNEK|DENEME|UYDURMA) /.test(r.ad))).toBe(true);
+  expect(S.sonucla(d, ayar(d, 0))).toMatchObject({ toplam: 1500, eksik: 300, dusulen: { ay: 10 } });
 });
 test('boş ve ilgisiz belge', () => {
   expect(C.parse([[]]).uyari).toHaveLength(1);

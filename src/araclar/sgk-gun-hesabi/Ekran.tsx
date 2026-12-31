@@ -17,6 +17,7 @@ import {
 import type { AracProps } from '../arac';
 import { type Dokum, type Kayit, kontrolEt, maskele, parse, sureYaz } from './cekirdek';
 import Cikti from './Cikti';
+import { ornekBelge } from './ornek';
 import { KURAL } from './kurallar';
 import {
   type Ayar,
@@ -40,6 +41,26 @@ interface Belge {
   dokum: Dokum | null;
   hata: string;
   ayar: Ayar;
+  /** "Dene" ile açılan uydurma belge. */
+  ornek?: boolean;
+}
+const ORNEK_YAZISI = 'Bu bir örnektir. Kişi, iş yerleri ve günler uydurmadır.';
+
+const ilkAyar = (dokum: Dokum | null): Ayar => ({
+  dal: null,
+  secili: new Set(),
+  gerekli: KURAL.gerekliGun,
+  dogum: dokum?.dogum || '',
+  yasKurali: true,
+  itibaren: '',
+});
+
+/** Örnek, sonucu hemen göstersin diye dalı seçili açılır. */
+function ornekAc(): Belge {
+  const dokum = parse(ornekBelge());
+  const dal = KURAL.dallar.findIndex((d) => d.ad === 'Aşçılık');
+  const ayar = { ...ilkAyar(dokum), dal, secili: dalSecimi(dokum, dal) };
+  return { id: crypto.randomUUID(), dosya: 'Örnek belge', dokum, hata: '', ayar, ornek: true };
 }
 
 async function belgeAc(f: File): Promise<Belge> {
@@ -53,15 +74,7 @@ async function belgeAc(f: File): Promise<Belge> {
         ? 'Bu PDF parolalı. Parolasını kaldırıp yeniden deneyin.'
         : 'Bu dosya açılamadı. e-Devlet’ten indirilen PDF olduğundan emin olun.';
   }
-  const ayar: Ayar = {
-    dal: null,
-    secili: new Set(),
-    gerekli: KURAL.gerekliGun,
-    dogum: dokum?.dogum || '',
-    yasKurali: true,
-    itibaren: '',
-  };
-  return { id: crypto.randomUUID(), dosya: f.name, dokum, hata, ayar };
+  return { id: crypto.randomUUID(), dosya: f.name, dokum, hata, ayar: ilkAyar(dokum) };
 }
 
 export default function SgkGunHesabi({ gelen }: AracProps) {
@@ -75,7 +88,8 @@ export default function SgkGunHesabi({ gelen }: AracProps) {
     if (!dosyalar.length) return;
     setOkunan((n) => n + 1);
     const yeni = await Promise.all(dosyalar.map(belgeAc)).finally(() => setOkunan((n) => n - 1));
-    setBelgeler((l) => [...l, ...yeni]);
+    // Gerçek belge açılınca örnek kapanır, ikisi karışmaz.
+    setBelgeler((l) => [...l.filter((b) => !b.ornek), ...yeni]);
     setAktifId(yeni.at(-1)!.id);
   }
   const degistir = (id: string, d: Partial<Belge>) =>
@@ -124,7 +138,8 @@ export default function SgkGunHesabi({ gelen }: AracProps) {
       <BelgeEkrani
         key={aktif.id}
         dokum={dokum}
-        ad={dokum.ad || aktif.dosya}
+        ad={aktif.ornek ? `${dokum.ad} (uydurma örnek)` : dokum.ad || aktif.dosya}
+        ornekKapat={aktif.ornek ? () => setBelgeler([]) : undefined}
         ayar={aktif.ayar}
         ekle={ekle}
         okunuyor={okunuyor}
@@ -147,6 +162,7 @@ export default function SgkGunHesabi({ gelen }: AracProps) {
         <div className="mb-6">
           <BirakmaAlani
             baslik={okunuyor ? 'Belge okunuyor…' : 'Hizmet dökümü PDF’ini buraya bırakın'}
+            dene={okunuyor ? undefined : () => setBelgeler([ornekAc()])}
             aciklama="e-Devlet’ten indirilen belgeyi okur, meslek koduna ve iş yerine göre günleri toplar. Birden fazla belge bırakabilirsiniz."
           >
             <DosyaDugmesi ekle={ekle}>Belge aç</DosyaDugmesi>
@@ -165,6 +181,8 @@ interface EkranProps {
   ekle: (d: File[]) => void;
   okunuyor: boolean;
   sekmeler: ReactNode;
+  /** Yalnızca örnek belgede vardır. */
+  ornekKapat?: () => void;
   setAyar: (a: Partial<Ayar>) => void;
   setRows: (rows: Kayit[]) => void;
 }
@@ -172,7 +190,7 @@ interface EkranProps {
 const TAMAM = ['M5 12.5l4.5 4.5L19 7.5'];
 const UYARI = ['M12 4l9 16H3z', 'M12 10v4M12 17v.01'];
 
-function BelgeEkrani({ dokum, ad, ayar, ekle, okunuyor, sekmeler, setAyar, setRows }: EkranProps) {
+function BelgeEkrani({ dokum, ad, ayar, ekle, okunuyor, sekmeler, ornekKapat, setAyar, setRows }: EkranProps) {
   const [satirlarAcik, setSatirlarAcik] = useState(!dokum.rows.length || dokum.supheli.length > 0);
   const kontrol = kontrolEt(dokum);
   const secimVar = ayar.secili.size > 0;
@@ -186,7 +204,10 @@ function BelgeEkrani({ dokum, ad, ayar, ekle, okunuyor, sekmeler, setAyar, setRo
   };
   const excel = () => {
     const url = URL.createObjectURL(new Blob([csv(dokum, ayar)], { type: 'text/csv' }));
-    Object.assign(document.createElement('a'), { href: url, download: 'hizmet-dokumu.csv' }).click();
+    Object.assign(document.createElement('a'), {
+      href: url,
+      download: ornekKapat ? 'ornek-hizmet-dokumu.csv' : 'hizmet-dokumu.csv',
+    }).click();
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
   };
 
@@ -211,6 +232,15 @@ function BelgeEkrani({ dokum, ad, ayar, ekle, okunuyor, sekmeler, setAyar, setRo
     >
       {sekmeler}
       <div className="@container print:hidden">
+        {ornekKapat && (
+          <div
+            className="mb-4.5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md border border-vurgu bg-secili py-2 pr-2 pl-4"
+            data-test="ornek"
+          >
+            <p className="flex-1 font-semibold">{ORNEK_YAZISI}</p>
+            <Dugme onClick={ornekKapat}>Örneği kapat</Dugme>
+          </div>
+        )}
         {uyarilar.length > 0 && (
           <div className="mb-4.5 flex gap-3 rounded-md border border-uyari-cizgi bg-uyari px-4 py-2.5 text-uyari-yazi">
             <Simge yollar={UYARI} boy={24} />
@@ -256,7 +286,11 @@ function BelgeEkrani({ dokum, ad, ayar, ekle, okunuyor, sekmeler, setAyar, setRo
         dokum={dokum}
         ayar={ayar}
         ad={ad}
-        uyari={[...uyarilar, ...(elle ? ['Okunan satırların bir kısmı elle düzeltildi.'] : [])]}
+        uyari={[
+          ...(ornekKapat ? [ORNEK_YAZISI] : []),
+          ...uyarilar,
+          ...(elle ? ['Okunan satırların bir kısmı elle düzeltildi.'] : []),
+        ]}
       />
     </Sayfa>
   );
