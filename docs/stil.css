@@ -336,9 +336,21 @@ svg {
   flex: 1 1 320px;
   padding-left: 20px;
 }
-.hepsi {
-  display: inline-block;
+.surum h2 {
+  font-size: 19px;
+  line-height: 1.35;
+}
+main.notlar h1 {
+  margin-bottom: 8px;
+  font-size: clamp(28px, 3.4vw, 40px);
+}
+.baglantilar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 28px;
   margin-top: 16px;
+}
+.baglantilar a {
   padding: 10px 0;
 }
 

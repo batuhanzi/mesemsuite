@@ -211,8 +211,8 @@
       <section id="notlar" class="notlar">
         <div class="ic">
           <h2>Güncelleme notları</h2>
-          <!-- surumler.js bu listeyi GitHub'daki sürümlerle yeniler; GitHub'a ulaşılamazsa buradaki kalır. -->
-          <div id="surumler">
+          <!-- surumler.js bu listeyi GitHub'daki son 3 sürümle yeniler; GitHub'a ulaşılamazsa buradaki kalır. -->
+          <div id="surumler" data-adet="3">
             <div class="surum">
               <div>
                 <h3>Sürüm 0.2.0</h3>
@@ -251,7 +251,10 @@
               </ul>
             </div>
           </div>
-          <a class="hepsi" href="https://github.com/batuhanzi/mesemsuite/releases">Bütün sürümleri GitHub’da gör</a>
+          <p class="baglantilar">
+            <a href="notlar.html">Tüm güncelleme notları</a>
+            <a href="https://github.com/batuhanzi/mesemsuite/releases">GitHub’da tüm sürümler</a>
+          </p>
         </div>
       </section>
     </main>

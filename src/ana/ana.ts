@@ -28,7 +28,7 @@ const depo = dene.depo || paket.guncellemeDeposu;
 // Hakkında penceresindeki bağlantılar. Ekran yalnızca adı söyler, adres buradan gelir.
 const SAYFALAR = new Map<unknown, string>([
   ['kaynak', 'https://github.com/batuhanzi/mesemsuite'],
-  ['notlar', 'https://batuhanzi.github.io/mesemsuite/#notlar'],
+  ['notlar', 'https://batuhanzi.github.io/mesemsuite/notlar.html'],
 ] satisfies [Sayfa, string][]);
 let pencere: BrowserWindow | undefined;
 const AYAR = path.join(app.getPath('userData'), 'ayarlar.json');
