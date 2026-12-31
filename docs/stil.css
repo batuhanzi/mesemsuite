@@ -124,6 +124,24 @@ svg {
   fill: currentColor;
   stroke: none;
 }
+@media (max-width: 600px) {
+  .ust nav {
+    gap: 0 14px;
+  }
+  .ust .github {
+    margin: 0 -12px;
+    padding: 12px;
+  }
+  /* Yazı görünmez, ekran okuyucu yine okur. */
+  .github span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
 .tanitim {
   display: flex;
   flex-wrap: wrap;
@@ -248,6 +266,23 @@ svg {
 }
 
 /* İndirme */
+.telefon {
+  display: none;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 16px 18px;
+  border-radius: 6px;
+  background: #e9f0f8;
+}
+.telefon svg {
+  color: var(--vurgu);
+}
+/* Telefon ve tablet: dar ekran ya da yalnızca dokunmatik. */
+@media (max-width: 600px), (hover: none) and (pointer: coarse) {
+  .telefon {
+    display: flex;
+  }
+}
 .dosyalar {
   display: flex;
   flex-wrap: wrap;
