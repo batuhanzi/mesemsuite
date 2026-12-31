@@ -6,7 +6,7 @@ import './kopru';
 import Baslangic from './Baslangic';
 import Bilgilendirme from './Bilgilendirme';
 import Notlar from './Notlar';
-import { Dugme, Simge } from './ortak';
+import { BaglantiDugmesi, Dugme, Simge } from './ortak';
 
 const moduller = import.meta.glob<Arac>('../araclar/*/arac.ts', { eager: true, import: 'default' });
 const ARACLAR = Object.entries(moduller)
@@ -266,6 +266,14 @@ export default function Kabuk() {
             Açtığınız belgeler bu bilgisayardan çıkmaz ve kaydedilmez. Program internete yalnızca yeni sürüm olup
             olmadığına bakmak için bağlanır. Açılıştaki denetimi Ayarlar’dan kapatabilirsiniz.
           </p>
+          <div className="flex flex-wrap gap-x-6">
+            <BaglantiDugmesi role="link" title="Tarayıcıda açılır" onClick={() => window.mesem.sayfaAc('kaynak')}>
+              Kaynak kodu (GitHub)
+            </BaglantiDugmesi>
+            <BaglantiDugmesi role="link" title="Tarayıcıda açılır" onClick={() => window.mesem.sayfaAc('notlar')}>
+              Güncelleme notları
+            </BaglantiDugmesi>
+          </div>
         </div>
         <form method="dialog" className="text-right">
           <Dugme ana type="submit">

@@ -2,6 +2,7 @@ import { app, BrowserWindow, ipcMain, type IpcMainInvokeEvent, Menu, protocol, s
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import paket from '../../package.json';
+import type { Sayfa } from '../ekran/kopru';
 import { ayarOku, ayarYaz, type Tema } from './ayarlar';
 import { denetle, type Durum, indirmeAdresi } from './guncelleme';
 
@@ -18,6 +19,11 @@ const CSP =
 // Geliştirirken sahte sürüm sunucusuyla denemek için; paketlenmiş programda yok sayılır.
 const dene = app.isPackaged ? {} : { depo: process.env.MESEM_DEPO, api: process.env.MESEM_API };
 const depo = dene.depo || paket.guncellemeDeposu;
+// Hakkında penceresindeki bağlantılar. Ekran yalnızca adı söyler, adres buradan gelir.
+const SAYFALAR = new Map<unknown, string>([
+  ['kaynak', 'https://github.com/batuhanzi/mesemsuite'],
+  ['notlar', 'https://batuhanzi.github.io/mesemsuite/#notlar'],
+] satisfies [Sayfa, string][]);
 let pencere: BrowserWindow | undefined;
 const AYAR = path.join(app.getPath('userData'), 'ayarlar.json');
 const ayar = ayarOku(AYAR);
@@ -120,6 +126,10 @@ dinle('tema', (veri) => {
   ayarYaz(AYAR, ayar);
   pencere?.setTitleBarOverlay(baslikCubugu(tema));
   pencere?.setBackgroundColor(RENK[tema].zemin);
+});
+dinle('sayfaAc', async (sayfa) => {
+  const adres = SAYFALAR.get(sayfa);
+  if (adres) await shell.openExternal(adres);
 });
 dinle('indir', async () => {
   const adres = indirmeAdresi(depo);
