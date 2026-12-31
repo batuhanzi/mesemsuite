@@ -9,6 +9,8 @@ contextBridge.exposeInMainWorld('mesem', {
   temaKaydet: (tema) => ipcRenderer.invoke('tema', tema),
   pdfKaydet: (ad, dosyalar, acik) =>
     ipcRenderer.invoke('pdfKaydet', { ad, dosyalar, acik: acik.map((f) => webUtils.getPathForFile(f)) }),
+  dosyaYolu: (dosya) => webUtils.getPathForFile(dosya),
+  dosyayiGoster: (dosya) => ipcRenderer.invoke('dosyayiGoster', webUtils.getPathForFile(dosya)),
   klasordeGoster: () => ipcRenderer.invoke('klasordeGoster'),
   cevir: (istek) => ipcRenderer.invoke('cevir', istek),
   ceviriciKapat: () => ipcRenderer.invoke('ceviriciKapat'),

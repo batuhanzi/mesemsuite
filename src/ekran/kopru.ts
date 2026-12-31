@@ -24,6 +24,10 @@ export interface Kopru {
   pdfKaydet: (ad: string, dosyalar: Uint8Array[], acik: File[]) => Promise<KayitSonucu>;
   /** Son kaydedilen dosyayı Dosya Gezgini'nde gösterir. */
   klasordeGoster: () => Promise<void>;
+  /** Açılan dosyanın tam yolu; bilinmiyorsa boş. */
+  dosyaYolu: (dosya: File) => string;
+  /** Açılan dosyayı klasöründe gösterir; dosya artık yoksa false. */
+  dosyayiGoster: (dosya: File) => Promise<boolean>;
   /** Word ya da Excel dosyasını çevirir; çevrilemezse ya da çevirici kapatılırsa null. */
   cevir: (istek: CeviriIstegi) => Promise<Uint8Array | null>;
   /** Süren çeviriyi durdurur, çeviricinin belleğini geri verir. */

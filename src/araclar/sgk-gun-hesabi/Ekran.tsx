@@ -1,5 +1,7 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { pdfOku } from '../../belge/pdfOku';
+import AyrintiKutusu, { DosyaYeri, KlasordeGoster } from '../../ekran/AyrintiKutusu';
+import { boyutYaz } from '../../ekran/boyut';
 import {
   Alan,
   AltBilgi,
@@ -39,6 +41,10 @@ import {
 interface Belge {
   id: string;
   dosya: string;
+  /** Örnek belgede yoktur. */
+  kaynak?: File;
+  /** Belge açılamadıysa bilinmez. */
+  sayfa?: number;
   dokum: Dokum | null;
   hata: string;
   ayar: Ayar;
@@ -58,24 +64,36 @@ const ilkAyar = (dokum: Dokum | null): Ayar => ({
 
 /** Örnek, sonucu hemen göstersin diye dalı seçili açılır. */
 function ornekAc(): Belge {
-  const dokum = parse(ornekBelge());
+  const sayfalar = ornekBelge();
+  const dokum = parse(sayfalar);
   const dal = KURAL.dallar.findIndex((d) => d.ad === 'Aşçılık');
   const ayar = { ...ilkAyar(dokum), dal, secili: dalSecimi(dokum, dal) };
-  return { id: crypto.randomUUID(), dosya: 'Örnek belge', dokum, hata: '', ayar, ornek: true };
+  return {
+    id: crypto.randomUUID(),
+    dosya: 'Örnek hizmet dökümü',
+    sayfa: sayfalar.length,
+    dokum,
+    hata: '',
+    ayar,
+    ornek: true,
+  };
 }
 
 async function belgeAc(f: File): Promise<Belge> {
   let dokum: Dokum | null = null;
   let hata = '';
+  let sayfa: number | undefined;
   try {
-    dokum = parse(await pdfOku(new Uint8Array(await f.arrayBuffer())));
+    const sayfalar = await pdfOku(new Uint8Array(await f.arrayBuffer()));
+    sayfa = sayfalar.length;
+    dokum = parse(sayfalar);
   } catch (e) {
     hata =
       e instanceof Error && e.name === 'PasswordException'
         ? 'Bu PDF parolalı. Parolasını kaldırıp yeniden deneyin.'
         : 'Bu dosya açılamadı. e-Devlet’ten indirilen PDF olduğundan emin olun.';
   }
-  return { id: crypto.randomUUID(), dosya: f.name, dokum, hata, ayar: ilkAyar(dokum) };
+  return { id: crypto.randomUUID(), dosya: f.name, kaynak: f, sayfa, dokum, hata, ayar: ilkAyar(dokum) };
 }
 
 export default function SgkGunHesabi({ gelen }: AracProps) {
@@ -105,26 +123,36 @@ export default function SgkGunHesabi({ gelen }: AracProps) {
   const sekmeler = (
     <div className="mb-4.5 flex flex-wrap gap-2 print:hidden">
       {belgeler.map((b) => (
-        <span
+        <AyrintiKutusu
           key={b.id}
-          className={`flex min-h-11 items-center rounded-md border ${b === aktif ? 'border-vurgu bg-vurgu text-vurgu-ustu' : 'border-cerceve bg-kutu'}`}
+          tetik={
+            <span
+              className={`flex min-h-11 items-center rounded-md border ${b === aktif ? 'border-vurgu bg-vurgu text-vurgu-ustu' : 'border-cerceve bg-kutu'}`}
+            >
+              <button
+                className="max-w-65 cursor-pointer self-stretch truncate pr-1 pl-4 font-semibold"
+                aria-pressed={b === aktif}
+                onClick={() => setAktifId(b.id)}
+              >
+                {b.dokum?.ad || b.dosya}
+              </button>
+              <button
+                className="grid w-10 cursor-pointer place-items-center self-stretch"
+                aria-label="Belgeyi kapat"
+                onClick={() => setBelgeler((l) => l.filter((q) => q.id !== b.id))}
+              >
+                <Simge yollar={['M6 6l12 12M18 6L6 18']} boy={16} />
+              </button>
+            </span>
+          }
         >
-          <button
-            className="max-w-65 cursor-pointer self-stretch truncate pr-1 pl-4 font-semibold"
-            title={b.dosya}
-            aria-pressed={b === aktif}
-            onClick={() => setAktifId(b.id)}
-          >
-            {b.dokum?.ad || b.dosya}
-          </button>
-          <button
-            className="grid w-10 cursor-pointer place-items-center self-stretch"
-            aria-label="Belgeyi kapat"
-            onClick={() => setBelgeler((l) => l.filter((q) => q.id !== b.id))}
-          >
-            <Simge yollar={['M6 6l12 12M18 6L6 18']} boy={16} />
-          </button>
-        </span>
+          <b className="block font-semibold wrap-anywhere">{b.dosya}</b>
+          <DosyaYeri dosya={b.kaynak} ornek={b.ornek} />
+          <span className="block text-[15px] text-soluk">
+            {[b.sayfa && `${b.sayfa} sayfa`, b.kaynak && boyutYaz(b.kaynak.size)].filter(Boolean).join(', ')}
+          </span>
+          {b.kaynak && <KlasordeGoster dosya={b.kaynak} />}
+        </AyrintiKutusu>
       ))}
       <DosyaDugmesi ikincil ekle={ekle}>
         <Simge yollar={['M12 5v14M5 12h14']} boy={18} />

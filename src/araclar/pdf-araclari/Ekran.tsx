@@ -22,6 +22,7 @@ import {
 import { parolaHatasiMi, ParolaKutusu, Secenek } from '../../ekran/secenek';
 import SayfaResmi from '../../ekran/SayfaResmi';
 import type { AracProps } from '../arac';
+import DosyaOzeti from './DosyaOzeti';
 import { fotograftanPdf } from './fotograf';
 import { type Bicim, icerikNo, kaydir, type Kaynak, kaynakYap, olustur, parcalar, type Sayfa, tasi } from './islem';
 import { type Alan as KarartmaAlani, boya, cevirYer, karart } from './karart';
@@ -404,7 +405,16 @@ export default function PdfAraclari({ gelen }: AracProps) {
   return (
     <SayfaDuzeni
       baslik="PDF Araçları"
-      aciklama={`${kullanilan.length} dosya, ${sayfalar.length} sayfa`}
+      aciklama={
+        <DosyaOzeti
+          ornek={ornek}
+          dosyalar={kullanilan.map((b) => ({
+            id: b.id,
+            dosya: b.dosya,
+            sayfa: sayfalar.filter((s) => s.kaynak === b.id).length,
+          }))}
+        />
+      }
       ekle={ekle}
       okunuyor={okunuyor || kaydediyor}
       dugmeler={
@@ -645,7 +655,7 @@ function Izgara(p: {
                 />
                 <b className="font-semibold tabular-nums">{i + 1}</b>
               </span>
-              <span className="line-clamp-2 text-sm wrap-anywhere text-soluk" title={belge.ad}>
+              <span className="line-clamp-2 text-sm wrap-anywhere text-soluk">
                 {belge.ad}
                 {belge.foto && ' (fotoğraf)'}
               </span>
@@ -656,6 +666,7 @@ function Izgara(p: {
                 </span>
               )}
             </label>
+            {!tasinan.size && <Kaynagi dosya={belge.dosya.name} sayfa={s.sira + 1} toplam={belge.sayfaSayisi} />}
             <button
               type="button"
               aria-label={`${i + 1}. sayfayı büyüt`}
@@ -772,5 +783,20 @@ function HedefSecenegi(p: {
         </p>
       )}
     </div>
+  );
+}
+
+/** Sayfanın hangi dosyadan geldiği. Yerleri değişince de bellidir; fareyi engellemez. */
+function Kaynagi(p: { dosya: string; sayfa: number; toplam: number }) {
+  return (
+    <span
+      className="pointer-events-none invisible absolute inset-x-0 top-full z-20 mt-1 rounded-md border border-cerceve bg-kutu px-2.5 py-2 text-[15px] opacity-0 shadow-lg group-hover/sayfacik:visible group-hover/sayfacik:opacity-100 group-hover/sayfacik:delay-300 group-has-focus-visible/sayfacik:visible group-has-focus-visible/sayfacik:opacity-100"
+      data-test="kaynagi"
+    >
+      <span className="block wrap-anywhere">{p.dosya}</span>
+      <span className="text-soluk">
+        {p.toplam > 1 ? `${p.toplam} sayfanın ${p.sayfa}. sayfası` : 'Tek sayfalık dosya'}
+      </span>
+    </span>
   );
 }
