@@ -10,6 +10,11 @@ contextBridge.exposeInMainWorld('mesem', {
   pdfKaydet: (ad, dosyalar, acik) =>
     ipcRenderer.invoke('pdfKaydet', { ad, dosyalar, acik: acik.map((f) => webUtils.getPathForFile(f)) }),
   klasordeGoster: () => ipcRenderer.invoke('klasordeGoster'),
+  cevir: (istek) => ipcRenderer.invoke('cevir', istek),
+  ceviriciKapat: () => ipcRenderer.invoke('ceviriciKapat'),
+  klasorSec: () => ipcRenderer.invoke('klasorSec'),
+  klasoreYaz: (ad, uzanti, veri) => ipcRenderer.invoke('klasoreYaz', { ad, uzanti, veri }),
+  dosyaAc: (no) => ipcRenderer.invoke('dosyaAc', no),
   sayfaAc: (sayfa) => ipcRenderer.invoke('sayfaAc', sayfa),
   indir: () => ipcRenderer.invoke('indir'),
 } satisfies Kopru);

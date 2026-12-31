@@ -141,15 +141,27 @@ test('hizmet dökümünü tanır, başka belgeyi tanımaz', async () => {
   expect(C.hizmetDokumuMu(sayfa('Öğrenci belgesi 2026'))).toBe(false);
   const parolali = Object.assign(new Error(), { name: 'PasswordException' });
   const s = await yonlendir(
-    [{ name: 'a' }, { name: 'baska' }, { name: 'bos' }, { name: 'kilitli' }, { name: 'bozuk' }],
-    [{ id: 'sgk', tani: C.hizmetDokumuMu }],
+    ['a', 'baska', 'bos', 'kilitli', 'bozuk', 'x.docx', 'y.heic', 'z.txt'].map((name) => ({ name })),
+    [
+      { id: 'sgk', alir: ['pdf'], tani: C.hizmetDokumuMu },
+      { id: 'cevir', alir: ['word', 'pdf'] },
+    ],
+    async ({ name }) => ({
+      tur: name === 'x.docx' ? 'word' : /[yz]\./.test(name) ? null : 'pdf',
+      uzanti: '',
+      heic: name === 'y.heic',
+    }),
     async ({ name }) => {
       if (name === 'kilitli') throw parolali;
       if (name === 'bozuk') throw new Error();
       return name === 'a' ? sayfa('Hizmet Kaydı Tespiti') : name === 'bos' ? [[]] : sayfa('Dilekçe');
     },
   );
-  expect([...s.araclara]).toEqual([['sgk', [{ name: 'a' }]]]);
+  expect([...s.araclara]).toEqual([
+    ['sgk', [{ name: 'a' }]],
+    ['cevir', [{ name: 'x.docx' }]],
+  ]);
   expect(s.taninmayan.map((q) => q.name)).toEqual(['baska', 'bos', 'kilitli']);
-  expect(s.sorunlar.map((q) => q.ad)).toEqual(['bozuk']);
+  expect(s.sorunlar.map((q) => q.ad)).toEqual(['bozuk', 'y.heic', 'z.txt']);
+  expect(s.sorunlar[1].neden).toContain('iPhone');
 });

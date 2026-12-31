@@ -3,8 +3,9 @@ import { build } from 'esbuild';
 import fs from 'node:fs';
 
 await build({
-  entryPoints: ['src/ana/ana.ts', 'src/ana/onyukleme.ts'],
+  entryPoints: ['src/ana/ana.ts', 'src/ana/onyukleme.ts', 'src/cevirici/cevirici.ts'],
   outdir: 'derlenen',
+  entryNames: '[name]',
   outExtension: { '.js': '.cjs' },
   bundle: true,
   platform: 'node',

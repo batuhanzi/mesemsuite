@@ -1,13 +1,6 @@
-import {
-  type DragEvent,
-  type FormEvent,
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { type DragEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { turBul } from '../../belge/tur';
+import { HEIC } from '../../belge/yonlendir';
 import { pdfAc, type PdfBelge, sayfaCiz } from '../../belge/pdfOku';
 import { boyutYaz } from '../../ekran/boyut';
 import type { KayitSonucu } from '../../ekran/kopru';
@@ -23,15 +16,22 @@ import {
   OrnekNotu,
   Sayfa as SayfaDuzeni,
   Simge,
+  TAMAM,
+  UYARI,
 } from '../../ekran/ortak';
+import { parolaHatasiMi, ParolaKutusu, Secenek } from '../../ekran/secenek';
 import SayfaResmi from '../../ekran/SayfaResmi';
 import type { AracProps } from '../arac';
-import { type Bicim, kaydir, type Kaynak, kaynakYap, olustur, parcalar, type Sayfa, tasi } from './islem';
-import { kucult } from './kucult';
+import { fotograftanPdf } from './fotograf';
+import { type Bicim, icerikNo, kaydir, type Kaynak, kaynakYap, olustur, parcalar, type Sayfa, tasi } from './islem';
+import { type Alan as KarartmaAlani, boya, cevirYer, karart } from './karart';
+import KarartEkrani from './KarartEkrani';
+import { ADIMLAR, type Ayar, kucult, OLAGAN, sigdir } from './kucult';
 
 interface Belge extends Kaynak {
   dosya: File;
   pdf: PdfBelge;
+  foto: boolean;
 }
 interface Boyut {
   asil: number;
@@ -45,7 +45,15 @@ interface Kayit {
   boyut: number;
   /** Yalnızca küçültüldüyse. */
   asil: number | null;
+  karartilan: number;
 }
+/** "En fazla … MB" seçeneğinin sonucu. */
+interface Hedef {
+  dosyalar: Uint8Array[];
+  enBuyuk: number;
+  sigdi: boolean;
+}
+type BoyutSecimi = 'asil' | 'kucuk' | 'hedef';
 
 const SIMGE = {
   sola: ['M5 9h9a5 5 0 0 1 0 10h-3', 'M9 5L5 9l4 4'],
@@ -54,8 +62,7 @@ const SIMGE = {
   once: ['M15 5l-7 7 7 7'],
   sonra: ['M9 5l7 7-7 7'],
   arti: ['M12 5v14M5 12h14'],
-  uyari: ['M12 4l9 16H3z', 'M12 10v4M12 17v.01'],
-  tamam: ['M5 12.5l4.5 4.5L19 7.5'],
+  karart: ['M4 6h16v12H4z', 'M8 10h8M8 12h8M8 14h8'],
 };
 const BICIMLER: [Bicim, string][] = [
   ['tek', 'Tek PDF olarak'],
@@ -63,14 +70,19 @@ const BICIMLER: [Bicim, string][] = [
   ['sayfa', 'Her sayfa ayrı PDF'],
   ['secili', 'Yalnızca seçili sayfalar'],
 ];
+const KABUL = '.pdf,.jpg,.jpeg,.png';
 /** Bundan az kazançta küçültmeye değmez. */
 const DEGER = 0.95;
 
-const parolaHatasiMi = (e: unknown) => e instanceof Error && e.name === 'PasswordException';
+const karartilanSayisi = (l: Sayfa[]) => l.reduce((a, s) => a + (s.karartma?.alanlar.length ?? 0), 0);
 const ikonlu = 'flex items-center gap-2 px-4!';
 
+class AcilamayanTur extends Error {}
 async function belgeAc(dosya: File, parola?: string): Promise<Belge> {
-  const veri = new Uint8Array(await dosya.arrayBuffer());
+  let veri = new Uint8Array(await dosya.arrayBuffer());
+  const { tur, heic } = turBul(veri, dosya.name);
+  if (heic) throw new AcilamayanTur(HEIC);
+  if (tur === 'resim') veri = new Uint8Array(await fotograftanPdf(new Blob([veri])));
   // Parolayı ve dosyanın bozuk olup olmadığını pdf.js denetler; içeriği işçiye taşıdığı için kopyası verilir.
   let pdf = await pdfAc(veri.slice(), parola).promise;
   const kaynak = await kaynakYap(dosya.name, veri, parola);
@@ -78,7 +90,15 @@ async function belgeAc(dosya: File, parola?: string): Promise<Belge> {
     void pdf.loadingTask.destroy();
     pdf = await pdfAc(kaynak.bayt.slice()).promise;
   }
-  return { ...kaynak, dosya, pdf };
+  return { ...kaynak, dosya, pdf, foto: tur === 'resim' };
+}
+
+/** Alanları değişmeyen sayfa olduğu gibi kalır; alanı kalmayan sayfa asıl hâline döner. */
+async function karartilmis(s: Sayfa, alanlar: KarartmaAlani[], belgeler: Belge[]): Promise<Sayfa> {
+  const kimlik = (l: KarartmaAlani[] = []) => l.map((a) => a.id).join();
+  if (kimlik(alanlar) === kimlik(s.karartma?.alanlar)) return s;
+  const pdf = belgeler.find((b) => b.id === s.kaynak)!.pdf;
+  return { ...s, karartma: alanlar.length ? await karart(pdf, s.sira, alanlar) : undefined };
 }
 
 export default function PdfAraclari({ gelen }: AracProps) {
@@ -87,11 +107,14 @@ export default function PdfAraclari({ gelen }: AracProps) {
   const [secili, setSecili] = useState<ReadonlySet<string>>(new Set());
   const [silinen, setSilinen] = useState<{ sayfa: Sayfa; yer: number }[]>([]);
   const [kilitli, setKilitli] = useState<File[]>([]);
-  const [acilmayan, setAcilmayan] = useState<string[]>([]);
+  const [acilmayan, setAcilmayan] = useState<{ ad: string; neden: string }[]>([]);
   const [okunan, setOkunan] = useState(0);
   const [ornek, setOrnek] = useState(false);
   const [bicim, setBicim] = useState<Bicim>('tek');
-  const [kucultSecili, setKucultSecili] = useState(false);
+  const [boyutSecimi, setBoyutSecimi] = useState<BoyutSecimi>('asil');
+  const [sinirYazisi, setSinirYazisi] = useState('2');
+  const [hedef, setHedef] = useState<Hedef | 'hata' | null>(null);
+  const [karartilacak, setKarartilacak] = useState<string | null>(null);
   const [yazilanAd, setYazilanAd] = useState<string | null>(null);
   const [boyut, setBoyut] = useState<Boyut | null>(null);
   const [kaydediyor, setKaydediyor] = useState(false);
@@ -121,7 +144,10 @@ export default function PdfAraclari({ gelen }: AracProps) {
     setAcilmayan([]);
     setOrnek(false);
     setBicim('tek');
-    setKucultSecili(false);
+    setBoyutSecimi('asil');
+    setSinirYazisi('2');
+    setHedef(null);
+    setKarartilacak(null);
     setYazilanAd(null);
     setBoyut(null);
     setKayit(null);
@@ -153,7 +179,11 @@ export default function PdfAraclari({ gelen }: AracProps) {
           acilan.push(await belgeAc(d));
         } catch (e) {
           if (parolaHatasiMi(e)) setKilitli((l) => [...l, d]);
-          else setAcilmayan((l) => [...l, d.name]);
+          else {
+            const neden =
+              e instanceof AcilamayanTur ? e.message : 'açılamadı. PDF, JPG ya da PNG olduğundan emin olun.';
+            setAcilmayan((l) => [...l, { ad: d.name, neden }]);
+          }
         }
       yerlestir(acilan);
     } finally {
@@ -176,16 +206,24 @@ export default function PdfAraclari({ gelen }: AracProps) {
     void ekle(gelen);
   });
 
-  /** Belgenin küçültülmüş hâli bir kez hesaplanır, sonra hep o kullanılır. */
-  const icerikAl = useCallback(async (l: Sayfa[], kucuk: boolean, kaynaklar: Belge[]) => {
+  /** Sayfaların belgelerini verir. `ayar` varsa küçültülmüş hâlleri bir kez hesaplanır, sonra hep o kullanılır. */
+  const icerikAl = useCallback(async (l: Sayfa[], ayar: Ayar | null, kaynaklar: Belge[]) => {
     const icerik = new Map<string, Uint8Array>();
-    for (const b of kaynaklar) {
-      if (!l.some((s) => s.kaynak === b.id)) continue;
-      if (kucuk && !kucukler.current.has(b.id)) kucukler.current.set(b.id, kucult(b.bayt));
-      icerik.set(b.id, kucuk ? await kucukler.current.get(b.id)! : b.bayt);
+    for (const s of l) {
+      const no = icerikNo(s);
+      if (icerik.has(no)) continue;
+      const bayt = s.karartma?.bayt ?? kaynaklar.find((b) => b.id === s.kaynak)!.bayt;
+      const anahtar = `${no} ${ayar?.uzun}`;
+      if (ayar && !kucukler.current.has(anahtar)) kucukler.current.set(anahtar, kucult(bayt, ayar));
+      icerik.set(no, ayar ? await kucukler.current.get(anahtar)! : bayt);
     }
     return icerik;
   }, []);
+  const karartilan = useMemo(() => new Set(sayfalar.filter((s) => s.karartma).map((s) => s.kaynak)), [sayfalar]);
+  const yap = useCallback(
+    async (l: Sayfa[], ayar: Ayar | null) => olustur(l, await icerikAl(l, ayar, belgeler), karartilan),
+    [icerikAl, belgeler, karartilan],
+  );
 
   const boyutSayfalari = useMemo(
     () => (bicim === 'secili' ? sayfalar.filter((s) => secili.has(s.id)) : sayfalar),
@@ -197,12 +235,10 @@ export default function PdfAraclari({ gelen }: AracProps) {
     let birak = false;
     const t = setTimeout(async () => {
       try {
-        const asil = (await olustur(boyutSayfalari, await icerikAl(boyutSayfalari, false, belgeler))).length;
+        const asil = (await yap(boyutSayfalari, null)).length;
         if (birak) return;
         setBoyut({ asil, kucuk: null });
-        const icerik = await icerikAl(boyutSayfalari, true, belgeler);
-        if (birak) return;
-        const kucuk = (await olustur(boyutSayfalari, icerik)).length;
+        const kucuk = (await yap(boyutSayfalari, OLAGAN)).length;
         if (!birak) setBoyut({ asil, kucuk });
       } catch {
         // Boyut yazılamazsa kaydetmeye engel değildir.
@@ -212,11 +248,38 @@ export default function PdfAraclari({ gelen }: AracProps) {
       birak = true;
       clearTimeout(t);
     };
-  }, [boyutSayfalari, belgeler, icerikAl]);
+  }, [boyutSayfalari, yap]);
 
   const kazancYok = !!boyut && boyut.kucuk !== null && boyut.kucuk > boyut.asil * DEGER;
-  const kucuk = kucultSecili && !kazancYok;
-  const cikacak = parcalar(sayfalar, bicim, secili);
+  const secim: BoyutSecimi = boyutSecimi === 'kucuk' && kazancYok ? 'asil' : boyutSecimi;
+  const cikacak = useMemo(
+    () => parcalar(sayfalar, bicim, secili),
+    [sayfalar, bicim, bicim === 'secili' ? secili : null],
+  );
+  const sinir = Number(sinirYazisi.trim().replace(',', '.')) * 1e6 || 0;
+  useEffect(() => {
+    setHedef(null);
+    if (secim !== 'hedef' || !(sinir > 0) || !cikacak.length) return;
+    let birak = false;
+    const t = setTimeout(async () => {
+      try {
+        const dosyalar: Uint8Array[] = [];
+        for (const p of cikacak) {
+          if (birak) return;
+          dosyalar.push(await sigdir((i) => yap(p, i ? ADIMLAR[i - 1] : null), ADIMLAR.length + 1, sinir));
+        }
+        const enBuyuk = Math.max(...dosyalar.map((d) => d.length));
+        if (!birak) setHedef({ dosyalar, enBuyuk, sigdi: enBuyuk <= sinir });
+      } catch {
+        if (!birak) setHedef('hata');
+      }
+    }, 400);
+    return () => {
+      birak = true;
+      clearTimeout(t);
+    };
+  }, [secim, sinir, cikacak, yap]);
+  const hedefSonucu = hedef === 'hata' ? null : hedef;
   const varsayilanAd =
     kullanilan.length === 1 ? `${kullanilan[0].ad} düzenlenmiş` : ornek ? 'Örnek evrak' : 'Birleştirilmiş belge';
   const ad = yazilanAd ?? varsayilanAd;
@@ -225,10 +288,10 @@ export default function PdfAraclari({ gelen }: AracProps) {
     setKaydediyor(true);
     setKayitHatasi(false);
     let s: KayitSonucu;
-    const dosyalar: Uint8Array[] = [];
+    let dosyalar: Uint8Array[] = [];
     try {
-      const icerik = await icerikAl(cikacak.flat(), kucuk, belgeler);
-      for (const p of cikacak) dosyalar.push(await olustur(p, icerik));
+      if (secim === 'hedef') dosyalar = hedefSonucu!.dosyalar;
+      else for (const p of cikacak) dosyalar.push(await yap(p, secim === 'kucuk' ? OLAGAN : null));
       s = await window.mesem.pdfKaydet(
         ad.trim() || varsayilanAd,
         dosyalar,
@@ -247,7 +310,8 @@ export default function PdfAraclari({ gelen }: AracProps) {
       klasor: s.klasor,
       sayfa: cikacak.flat().length,
       boyut: dosyalar.reduce((a, d) => a + d.length, 0),
-      asil: kucuk ? (boyut?.asil ?? null) : null,
+      asil: secim === 'asil' ? null : (boyut?.asil ?? null),
+      karartilan: karartilanSayisi(cikacak.flat()),
     });
   }
 
@@ -281,9 +345,9 @@ export default function PdfAraclari({ gelen }: AracProps) {
     <>
       {acilmayan.length > 0 && (
         <Kart role="alert" className="border-hata-cizgi! bg-hata! py-3! text-hata-yazi">
-          {acilmayan.map((a, i) => (
+          {acilmayan.map(({ ad, neden }, i) => (
             <p key={i}>
-              <b className="font-semibold">{a}</b> açılamadı. PDF olduğundan emin olun.
+              <b className="font-semibold">{ad}</b> {neden}
             </p>
           ))}
         </Kart>
@@ -296,22 +360,40 @@ export default function PdfAraclari({ gelen }: AracProps) {
     return (
       <SayfaDuzeni
         baslik="PDF Araçları"
-        aciklama="PDF’leri birleştirir, böler, küçültür ve sayfalarını düzenler."
+        aciklama="PDF’leri ve fotoğrafları birleştirir, böler, küçültür ve düzenler."
         ekle={ekle}
         okunuyor={okunuyor}
       >
         {uyarilar}
         <div className="mb-6">
           <BirakmaAlani
-            baslik={okunuyor ? 'Belge okunuyor…' : 'PDF dosyalarını buraya bırakın'}
+            baslik={okunuyor ? 'Belge okunuyor…' : 'PDF ya da fotoğrafları buraya bırakın'}
             aciklama="Bir ya da birden çok dosyayı sürükleyin ya da bilgisayarınızdan seçin."
             dene={okunuyor || kilitli.length ? undefined : dene}
           >
-            <DosyaDugmesi ekle={ekle}>Dosya seç</DosyaDugmesi>
+            <DosyaDugmesi kabul={KABUL} ekle={ekle}>
+              Dosya seç
+            </DosyaDugmesi>
           </BirakmaAlani>
         </div>
         <AltBilgi />
       </SayfaDuzeni>
+    );
+
+  if (karartilacak)
+    return (
+      <KarartEkrani
+        sayfalar={sayfalar}
+        belgeler={belgeler}
+        ilk={karartilacak}
+        vazgec={() => setKarartilacak(null)}
+        bitir={async (alanlar) => {
+          const yeni: Sayfa[] = [];
+          for (const s of sayfalar) yeni.push(await karartilmis(s, alanlar.get(s.id) ?? [], belgeler));
+          duzenle(yeni);
+          setKarartilacak(null);
+        }}
+      />
     );
 
   return (
@@ -325,7 +407,7 @@ export default function PdfAraclari({ gelen }: AracProps) {
           <Dugme disabled={kaydediyor} onClick={temizle}>
             Temizle
           </Dugme>
-          <DosyaDugmesi ikincil ekle={ekle}>
+          <DosyaDugmesi ikincil kabul={KABUL} ekle={ekle}>
             <Simge yollar={SIMGE.arti} boy={18} />
             {okunuyor ? 'Belge okunuyor…' : 'Dosya ekle'}
           </DosyaDugmesi>
@@ -348,6 +430,14 @@ export default function PdfAraclari({ gelen }: AracProps) {
               <Dugme className={ikonlu} disabled={!secili.size} onClick={() => dondur(90)}>
                 <Simge yollar={SIMGE.saga} boy={18} />
                 Sağa döndür
+              </Dugme>
+              <Dugme
+                className={ikonlu}
+                disabled={!secili.size}
+                onClick={() => setKarartilacak(sayfalar.find((s) => secili.has(s.id))!.id)}
+              >
+                <Simge yollar={SIMGE.karart} boy={18} />
+                Karart
               </Dugme>
               <Dugme className={ikonlu} disabled={!secili.size} onClick={sil}>
                 <Simge yollar={SIMGE.sil} boy={18} />
@@ -406,21 +496,36 @@ export default function PdfAraclari({ gelen }: AracProps) {
               <h3 className="text-[19px] font-semibold">Kaydet</h3>
               <div role="radiogroup" aria-label="Nasıl kaydedilsin">
                 {BICIMLER.map(([b, yazi]) => (
-                  <Secenek key={b} ad="bicim" secili={bicim === b} sec={() => setBicim(b)} yazi={yazi}>
+                  <Secenek key={b} ad="pdf-bicim" secili={bicim === b} sec={() => setBicim(b)} yazi={yazi}>
                     {bicim === b && cikacak.length > 1 && `${cikacak.length} dosya oluşur`}
                     {bicim === b && b === 'secili' && !secili.size && 'Önce soldan sayfa seçin'}
                   </Secenek>
                 ))}
               </div>
               <div role="radiogroup" aria-label="Boyut" className="border-t border-cizgi pt-2.5" data-test="boyut">
-                <Secenek ad="boyut" secili={!kucuk} sec={() => setKucultSecili(false)} yazi="Olduğu gibi">
+                <Secenek ad="pdf-boyut" secili={secim === 'asil'} sec={() => setBoyutSecimi('asil')} yazi="Olduğu gibi">
                   {boyut ? boyutYaz(boyut.asil) : boyutSayfalari.length > 0 && 'Hesaplanıyor…'}
                 </Secenek>
-                <Secenek ad="boyut" secili={kucuk} sec={() => setKucultSecili(true)} yazi="Küçült" kapali={kazancYok}>
+                <Secenek
+                  ad="pdf-boyut"
+                  secili={secim === 'kucuk'}
+                  sec={() => setBoyutSecimi('kucuk')}
+                  yazi="Küçült"
+                  kapali={kazancYok}
+                >
                   {kazancYok
                     ? 'Kazanç yok, dosya zaten küçük.'
                     : `${boyut?.kucuk ? `Yaklaşık ${boyutYaz(boyut.kucuk)}. ` : ''}Taranmış sayfaların resimleri sıkıştırılır.`}
                 </Secenek>
+                <HedefSecenegi
+                  secili={secim === 'hedef'}
+                  sec={() => setBoyutSecimi('hedef')}
+                  yazi={sinirYazisi}
+                  yaz={setSinirYazisi}
+                  sinir={sinir}
+                  sonuc={hedef}
+                  cokDosya={cikacak.length > 1}
+                />
               </div>
               <div>
                 <Alan etiket="Dosya adı">
@@ -432,8 +537,18 @@ export default function PdfAraclari({ gelen }: AracProps) {
                   </p>
                 )}
               </div>
-              <Dugme ana type="submit" disabled={!cikacak.length || kaydediyor || okunuyor}>
-                {kaydediyor ? 'Hazırlanıyor…' : cikacak.length > 1 ? 'Klasör seç ve kaydet' : 'PDF’i kaydet'}
+              <Dugme
+                ana
+                type="submit"
+                disabled={!cikacak.length || kaydediyor || okunuyor || (secim === 'hedef' && !hedefSonucu)}
+              >
+                {kaydediyor
+                  ? 'Hazırlanıyor…'
+                  : cikacak.length > 1
+                    ? 'Klasör seç ve kaydet'
+                    : secim === 'hedef' && hedefSonucu && !hedefSonucu.sigdi
+                      ? `${boyutYaz(hedefSonucu.enBuyuk)} olarak kaydet`
+                      : 'PDF’i kaydet'}
               </Dugme>
               {kayitHatasi && (
                 <p role="alert" className="rounded-md border border-hata-cizgi bg-hata px-3 py-2 text-hata-yazi">
@@ -441,7 +556,9 @@ export default function PdfAraclari({ gelen }: AracProps) {
                 </p>
               )}
               <p className="text-[15px] text-soluk">
-                Açtığınız dosyalar değişmez, {cikacak.length > 1 ? 'yeni dosyalar' : 'yeni bir dosya'} oluşur.
+                {karartilanSayisi(cikacak.flat()) > 0
+                  ? `Karartılan ${karartilanSayisi(cikacak.flat())} bilgi yeni dosyada olmaz. Açtığınız dosyalar değişmez, onlarda bilgiler durur.`
+                  : `Açtığınız dosyalar değişmez, ${cikacak.length > 1 ? 'yeni dosyalar' : 'yeni bir dosya'} oluşur.`}
                 {kullanilan.some((b) => b.parolali) && ' Yeni dosyada parola olmaz.'}
                 {kullanilan.some((b) => b.imzali) &&
                   ' Belgelerden biri e-imzalı; imza yeni dosyada geçerli olmaz, aslını da saklayın.'}
@@ -524,9 +641,16 @@ function Izgara(p: {
                 />
                 <b className="font-semibold tabular-nums">{i + 1}</b>
               </span>
-              <span className="truncate text-sm text-soluk" title={belge.ad}>
+              <span className="line-clamp-2 text-sm wrap-anywhere text-soluk" title={belge.ad}>
                 {belge.ad}
+                {belge.foto && ' (fotoğraf)'}
               </span>
+              {s.karartma && (
+                <span className="flex items-center gap-1.5 text-sm font-semibold">
+                  <span aria-hidden="true" className="h-2 w-3.5 bg-black outline outline-cerceve" />
+                  Karartıldı
+                </span>
+              )}
             </label>
           </li>
         );
@@ -535,91 +659,26 @@ function Izgara(p: {
   );
 }
 
-function SayfaGoruntusu({ belge, sayfa: { sira, aci } }: { belge: PdfBelge; sayfa: Sayfa }) {
-  const ciz = useCallback((t: HTMLCanvasElement) => sayfaCiz(belge, sira, t, 280, aci), [belge, sira, aci]);
+function SayfaGoruntusu({ belge, sayfa: { sira, aci, karartma } }: { belge: PdfBelge; sayfa: Sayfa }) {
+  const ciz = useCallback(
+    async (t: HTMLCanvasElement) => {
+      await sayfaCiz(belge, sira, t, 280, aci);
+      if (karartma)
+        boya(
+          t,
+          karartma.alanlar.map((a) => cevirYer(a, aci)),
+        );
+    },
+    [belge, sira, aci, karartma],
+  );
   return <SayfaResmi ciz={ciz} />;
-}
-
-function Secenek(p: {
-  ad: string;
-  yazi: string;
-  secili: boolean;
-  sec: () => void;
-  kapali?: boolean;
-  children?: ReactNode;
-}) {
-  return (
-    <label className={`flex items-start gap-3 py-1.75 ${p.kapali ? 'opacity-60' : 'cursor-pointer'}`}>
-      <input
-        type="radio"
-        name={`pdf-${p.ad}`}
-        className="mt-0.75 size-5 shrink-0 accent-vurgu"
-        checked={p.secili}
-        disabled={p.kapali}
-        onChange={p.sec}
-      />
-      <span>
-        {p.yazi}
-        {p.children && <span className="block text-[15px] text-soluk">{p.children}</span>}
-      </span>
-    </label>
-  );
-}
-
-function ParolaKutusu(p: { dosya: File; ac: (parola: string) => Promise<void>; vazgec: () => void }) {
-  const [parola, setParola] = useState('');
-  const [hata, setHata] = useState('');
-  const [bekle, setBekle] = useState(false);
-  const gonder = async (e: FormEvent) => {
-    e.preventDefault();
-    setBekle(true);
-    setHata('');
-    try {
-      await p.ac(parola);
-    } catch (h) {
-      setHata(parolaHatasiMi(h) ? 'Parola yanlış, yeniden deneyin.' : 'Bu dosya parolasıyla da açılamadı.');
-      setBekle(false);
-    }
-  };
-  return (
-    <form
-      onSubmit={gonder}
-      className="mb-5 flex flex-wrap items-center gap-x-3.5 gap-y-2 rounded-md border border-uyari-cizgi bg-uyari px-4 py-3 text-uyari-yazi"
-      data-test="parola"
-    >
-      <Simge yollar={SIMGE.uyari} boy={22} />
-      <span className="flex-[1_1_260px]">
-        <b className="font-semibold">{p.dosya.name}</b> parolalı. Eklemek için parolasını yazın.
-        {hata && (
-          <span role="alert" className="block font-semibold">
-            {hata}
-          </span>
-        )}
-      </span>
-      <input
-        type="password"
-        aria-label={`${p.dosya.name} parolası`}
-        autoComplete="off"
-        autoFocus
-        className={`${GIRDI} w-42.5! text-yazi`}
-        value={parola}
-        onChange={(e) => setParola(e.target.value)}
-      />
-      <Dugme type="submit" className="text-yazi" disabled={!parola || bekle}>
-        Aç
-      </Dugme>
-      <Dugme className="text-yazi" onClick={p.vazgec}>
-        Vazgeç
-      </Dugme>
-    </form>
-  );
 }
 
 function Kaydedildi({ kayit: k, degistir, yeni }: { kayit: Kayit; degistir: () => void; yeni: () => void }) {
   return (
     <div role="status" className="flex flex-col gap-3.5" data-test="kaydedildi">
       <h3 className="flex items-center gap-2 text-[19px] font-semibold text-tamam">
-        <Simge yollar={SIMGE.tamam} boy={24} />
+        <Simge yollar={TAMAM} boy={24} />
         Kaydedildi
       </h3>
       <div>
@@ -632,12 +691,73 @@ function Kaydedildi({ kayit: k, degistir, yeni }: { kayit: Kayit; degistir: () =
         </p>
         <p className="text-[15px] text-soluk">{k.klasor} klasörüne kaydedildi.</p>
         {k.asil !== null && <p className="text-[15px] text-soluk">Özgün boyut {boyutYaz(k.asil)} idi.</p>}
+        {k.karartilan > 0 && (
+          <p className="text-[15px]">
+            Karartılan {k.karartilan} bilgi {k.adlar.length > 1 ? 'bu dosyalarda' : 'bu dosyada'} yok.
+          </p>
+        )}
       </div>
       <Dugme ana onClick={() => window.mesem.klasordeGoster()}>
         Klasörde göster
       </Dugme>
       <Dugme onClick={degistir}>Değiştirip yeniden kaydet</Dugme>
       <Dugme onClick={yeni}>Yeni işe başla</Dugme>
+    </div>
+  );
+}
+
+function HedefSecenegi(p: {
+  secili: boolean;
+  sec: () => void;
+  yazi: string;
+  yaz: (s: string) => void;
+  sinir: number;
+  sonuc: Hedef | 'hata' | null;
+  cokDosya: boolean;
+}) {
+  const { sonuc: s } = p;
+  let not = 'Yüklenecek yerin sınırını yazın.';
+  if (p.secili) {
+    if (!(p.sinir > 0)) not = 'Bir sayı yazın, örneğin 2 ya da 0,5.';
+    else if (!s) not = 'Hesaplanıyor…';
+    else if (s === 'hata') not = 'Hesaplanamadı. Başka bir seçenekle kaydedin.';
+    else if (!s.sigdi) not = `${boyutYaz(p.sinir)}’a inilemedi.`;
+    else if (p.cokDosya) not = `En büyük dosya yaklaşık ${boyutYaz(s.enBuyuk)} olur. Sınır her dosya için geçerlidir.`;
+    else not = `Yaklaşık ${boyutYaz(s.enBuyuk)} olur. Resimler bu boyuta göre sıkıştırılır.`;
+  }
+  return (
+    <div data-test="hedef">
+      <div className="flex items-center gap-3">
+        <label className="flex cursor-pointer items-center gap-3 py-1.75">
+          <input
+            type="radio"
+            name="pdf-boyut"
+            className="size-5 shrink-0 accent-vurgu"
+            checked={p.secili}
+            onChange={p.sec}
+          />
+          En fazla
+        </label>
+        <input
+          className={`${GIRDI} w-18! text-right`}
+          inputMode="decimal"
+          maxLength={6}
+          aria-label="En fazla kaç MB olsun"
+          value={p.yazi}
+          onFocus={p.sec}
+          onChange={(e) => p.yaz(e.target.value)}
+        />
+        MB
+      </div>
+      <p role="status" className="pl-8 text-[15px] text-soluk">
+        {not}
+      </p>
+      {p.secili && s && s !== 'hata' && !s.sigdi && (
+        <p className="mt-2 flex items-start gap-2.5 rounded-md border border-uyari-cizgi bg-uyari px-3.5 py-2.5 text-[15px] text-uyari-yazi">
+          <Simge yollar={UYARI} boy={18} className="mt-0.5" />
+          Yazılar okunur kalsın diye {p.cokDosya ? 'en büyük dosya' : 'en çok'} {boyutYaz(s.enBuyuk)}’a inebiliyor.
+        </p>
+      )}
     </div>
   );
 }

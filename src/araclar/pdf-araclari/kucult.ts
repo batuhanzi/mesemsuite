@@ -1,10 +1,26 @@
 // Taranmış sayfaların resimlerini küçültür. Yazıya, siyah beyaz faks türü resimlere ve şeffaflıklara dokunmaz.
 import { PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, PDFRawStream, PDFRef } from '@cantoo/pdf-lib';
 
+export interface Ayar {
+  /** Resmin uzun kenarı en çok kaç nokta olsun? */
+  uzun: number;
+  kalite: number;
+}
 /** A4'ün uzun kenarı 150 dpi'de 1754 noktadır; ekranda ve çıktıda okunaklı kalır. */
-const EN_UZUN = 1754;
+export const OLAGAN: Ayar = { uzun: 1754, kalite: 0.7 };
+/** Hedef boyuta inerken sırayla denenir. Sonuncusunun altında yazılar okunmaz olur. */
+export const ADIMLAR: Ayar[] = [
+  { uzun: 3508, kalite: 0.85 },
+  { uzun: 3000, kalite: 0.78 },
+  { uzun: 2480, kalite: 0.75 },
+  { uzun: 2100, kalite: 0.72 },
+  OLAGAN,
+  { uzun: 1620, kalite: 0.68 },
+  { uzun: 1500, kalite: 0.65 },
+  { uzun: 1370, kalite: 0.62 },
+  { uzun: 1240, kalite: 0.6 },
+];
 const EN_AZ = 400;
-const KALITE = 0.7;
 const N = PDFName.of;
 
 /** Tarayıcının uyguladığı EXIF dönüşünü PDF okuyucular uygulamaz; sayfa yan yatmasın diye EXIF atılır. */
@@ -105,7 +121,7 @@ async function resimOku(d: PDFDict, icerik: Uint8Array, w: number, h: number, n:
 }
 
 /** Resmi küçültülmüş yeni içeriği verir; kazanç yoksa null. */
-async function resimKucult(resim: PDFRawStream): Promise<PDFRawStream | null> {
+async function resimKucult(resim: PDFRawStream, { uzun, kalite }: Ayar): Promise<PDFRawStream | null> {
   const d = resim.dict;
   const w = d.lookupMaybe(N('Width'), PDFNumber)?.asNumber() ?? 0;
   const h = d.lookupMaybe(N('Height'), PDFNumber)?.asNumber() ?? 0;
@@ -115,14 +131,14 @@ async function resimKucult(resim: PDFRawStream): Promise<PDFRawStream | null> {
   const eski = resim.getContents();
   const bitmap = await resimOku(d, eski, w, h, n);
   if (!bitmap) return null;
-  const oran = Math.min(1, EN_UZUN / Math.max(w, h));
+  const oran = Math.min(1, uzun / Math.max(w, h));
   const [yw, yh] = [Math.round(w * oran), Math.round(h * oran)];
   const tuval = new OffscreenCanvas(yw, yh);
   const cizim = tuval.getContext('2d', { alpha: false })!;
   cizim.imageSmoothingQuality = 'high';
   cizim.drawImage(bitmap, 0, 0, yw, yh);
   bitmap.close();
-  const yeni = new Uint8Array(await (await tuval.convertToBlob({ type: 'image/jpeg', quality: KALITE })).arrayBuffer());
+  const yeni = new Uint8Array(await (await tuval.convertToBlob({ type: 'image/jpeg', quality: kalite })).arrayBuffer());
   if (yeni.length > eski.length * 0.9) return null;
   const yd = d.clone();
   yd.set(N('Width'), PDFNumber.of(yw));
@@ -135,7 +151,7 @@ async function resimKucult(resim: PDFRawStream): Promise<PDFRawStream | null> {
   return PDFRawStream.of(yd, yeni);
 }
 
-export async function kucult(bayt: Uint8Array): Promise<Uint8Array> {
+export async function kucult(bayt: Uint8Array, ayar = OLAGAN): Promise<Uint8Array> {
   const belge = await PDFDocument.load(bayt, { updateMetadata: false });
   const nesneler = belge.context.enumerateIndirectObjects();
   // Şeffaflık maskeleri resim gibi görünür ama gri kalmak zorundadır.
@@ -148,7 +164,7 @@ export async function kucult(bayt: Uint8Array): Promise<Uint8Array> {
   for (const [ref, o] of nesneler) {
     if (!(o instanceof PDFRawStream) || o.dict.lookup(N('Subtype')) !== N('Image') || maskeler.has(ref)) continue;
     try {
-      const yeni = await resimKucult(o);
+      const yeni = await resimKucult(o, ayar);
       if (yeni) {
         belge.context.assign(ref, yeni);
         degisti = true;
@@ -160,4 +176,27 @@ export async function kucult(bayt: Uint8Array): Promise<Uint8Array> {
   if (!degisti) return bayt;
   const sonuc = await belge.save();
   return sonuc.length < bayt.length ? sonuc : bayt;
+}
+
+/**
+ * Sınırı aşmayan en iyi sonucu bulur. `yap(i)` i. adımın dosyasını verir, 0 dosyanın olduğu gibi hâlidir.
+ * Hiçbiri sığmazsa en küçüğü döner.
+ */
+export async function sigdir(
+  yap: (adim: number) => Promise<Uint8Array>,
+  adet: number,
+  sinir: number,
+): Promise<Uint8Array> {
+  let enIyi = await yap(0);
+  if (enIyi.length <= sinir) return enIyi;
+  // Adımlar gittikçe küçülür; ortadan bölerek az denemeyle bulunur.
+  let [bas, son] = [1, adet - 1];
+  while (bas <= son) {
+    const orta = (bas + son) >> 1;
+    const d = await yap(orta);
+    if (d.length <= sinir ? enIyi.length > sinir || d.length > enIyi.length : d.length < enIyi.length) enIyi = d;
+    if (d.length <= sinir) son = orta - 1;
+    else bas = orta + 1;
+  }
+  return enIyi;
 }

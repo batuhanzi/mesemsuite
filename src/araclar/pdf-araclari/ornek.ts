@@ -1,5 +1,6 @@
-// "Dene" düğmesinin açtığı belgeler. Taranmış kâğıt gibi görünen örnek sayfalardır, gerçek bilgi içermez.
-import { PDFDocument } from '@cantoo/pdf-lib';
+// "Dene" düğmesinin açtığı belgeler: iki fotoğraf, taranmış gibi görünen sayfalar ve yazılı bir dilekçe.
+// Hepsi örnektir, gerçek bilgi içermez.
+import { PDFDocument, StandardFonts } from '@cantoo/pdf-lib';
 
 const EN = 1654;
 const BOY = 2339;
@@ -26,18 +27,27 @@ const yazi = (c: Cizim, metin: string, y: number, boy = 76) => {
   c.font = `600 ${boy}px "Segoe UI", sans-serif`;
   c.fillText(metin, EN / 2, y);
 };
-const kart = (c: Cizim, foto: boolean) => {
-  c.fillStyle = '#e4ecf6';
+/** Telefonla çekilmiş kimlik gibi görünen yatay fotoğraf. */
+async function kimlik(foto: boolean): Promise<Blob> {
+  const t = new OffscreenCanvas(1600, 1200);
+  const c = t.getContext('2d', { alpha: false })!;
+  c.fillStyle = '#c9d2de';
+  c.fillRect(0, 0, 1600, 1200);
+  c.fillStyle = '#f6f8fb';
   c.strokeStyle = '#8d97a5';
-  c.lineWidth = 10;
+  c.lineWidth = 8;
   c.beginPath();
-  c.roundRect(300, 420, 1054, 660, 40);
+  c.roundRect(250, 260, 1100, 680, 40);
   c.fill();
   c.stroke();
+  c.fillStyle = '#39465a';
+  c.font = '600 58px "Segoe UI", sans-serif';
+  c.fillText('ÖRNEK KİMLİK', 330, 370);
   c.fillStyle = '#8d97a5';
-  if (foto) c.fillRect(390, 540, 260, 340);
-  for (const [i, en] of [480, 400, 440].entries()) c.fillRect(foto ? 740 : 390, 560 + i * 130, en, 34);
-};
+  if (foto) c.fillRect(330, 440, 270, 350);
+  for (const [i, en] of [520, 560, 430, 490].entries()) c.fillRect(foto ? 680 : 330, 450 + i * 95, en, 30);
+  return t.convertToBlob({ type: 'image/jpeg', quality: 0.92 });
+}
 const metin = (c: Cizim) => cizgiler(c, 520, [1190, 1090, 1190, 960, 1190, 1130, 1190, 500]);
 const tablo = (c: Cizim) => {
   c.strokeStyle = '#8d97a5';
@@ -47,7 +57,6 @@ const tablo = (c: Cizim) => {
 };
 
 const BELGELER: [string, ((c: Cizim) => void)[]][] = [
-  ['Örnek kimlik fotokopisi', [(c) => kart(c, true), (c) => kart(c, false)]],
   [
     'Örnek diploma',
     [
@@ -67,9 +76,33 @@ const BELGELER: [string, ((c: Cizim) => void)[]][] = [
   ['Örnek sağlık raporu', [metin, tablo, tablo, metin]],
 ];
 
+/** Karartmayı denemek için yazılı bir sayfa. Numaralar kurala uyar ama kimseye ait değildir. */
+async function dilekce(): Promise<File> {
+  const belge = await PDFDocument.create();
+  const [duz, kalin] = [
+    await belge.embedFont(StandardFonts.Helvetica),
+    await belge.embedFont(StandardFonts.HelveticaBold),
+  ];
+  const sayfa = belge.addPage([595.28, 841.89]);
+  const yaz = (s: string, x: number, y: number, font = duz) => sayfa.drawText(s, { x, y, size: 12, font });
+  yaz('Örnek dilekçe', 72, 750, kalin);
+  const satirlar = [
+    ['T.C. no', '9'.repeat(10) + '0'],
+    ['Veli T.C. no', '8'.repeat(10) + '0'],
+    ['Telefon', '0500 000 00 00'],
+    ['Adres', 'Örnek Mahallesi, Örnek Sokak, No: 1'],
+  ];
+  satirlar.forEach(([ad, deger], i) => {
+    yaz(ad, 72, 700 - i * 24, kalin);
+    yaz(deger, 190, 700 - i * 24);
+  });
+  for (let i = 0; i < 6; i++) yaz('Bu belge bir örnektir, gerçek bilgi içermez.', 72, 570 - i * 22);
+  return new File([(await belge.save()) as Uint8Array<ArrayBuffer>], 'Örnek dilekçe.pdf');
+}
+
 export async function ornekDosyalar(): Promise<File[]> {
   const doku = kagitDokusu();
-  return Promise.all(
+  const taranmis = await Promise.all(
     BELGELER.map(async ([ad, sayfalar]) => {
       const belge = await PDFDocument.create();
       for (const [i, ciz] of sayfalar.entries()) {
@@ -87,4 +120,10 @@ export async function ornekDosyalar(): Promise<File[]> {
       return new File([(await belge.save()) as Uint8Array<ArrayBuffer>], `${ad}.pdf`, { type: 'application/pdf' });
     }),
   );
+  return [
+    new File([await kimlik(true)], 'Örnek kimlik ön yüz.jpg'),
+    new File([await kimlik(false)], 'Örnek kimlik arka yüz.jpg'),
+    ...taranmis,
+    await dilekce(),
+  ];
 }

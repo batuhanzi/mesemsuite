@@ -5,6 +5,7 @@ import { boyutYaz } from './boyut';
 import { AltBilgi, BirakmaAlani, DosyaDugmesi, Kart, Sayfa, Simge } from './ortak';
 import SayfaResmi from './SayfaResmi';
 
+const KABUL = '.pdf,.doc,.docx,.docm,.rtf,.xls,.xlsx,.xlsm,.xlsb,.jpg,.jpeg,.png';
 type AracKaydi = Arac & { id: string };
 interface Props {
   araclar: AracKaydi[];
@@ -38,8 +39,14 @@ export default function Baslangic({ araclar, ac, gonder }: Props) {
     setSorunlar([]);
     setAcilan('');
     try {
-      const { pdfOku } = await import('../belge/pdfOku');
-      const s = await yonlendir(dosyalar, araclar, async (d) => pdfOku(new Uint8Array(await d.arrayBuffer())));
+      const [{ pdfOku }, { turBul }] = await Promise.all([import('../belge/pdfOku'), import('../belge/tur')]);
+      const oku = async (d: File) => new Uint8Array(await d.arrayBuffer());
+      const s = await yonlendir(
+        dosyalar,
+        araclar,
+        async (d) => turBul(await oku(d), d.name),
+        async (d) => pdfOku(await oku(d)),
+      );
       const kalan = [...bekleyen, ...s.taninmayan];
       setSorunlar(s.sorunlar);
       setBekleyen(kalan);
@@ -84,7 +91,7 @@ export default function Baslangic({ araclar, ac, gonder }: Props) {
         ekle={ekle}
         okunuyor={okunuyor}
         dugmeler={
-          <DosyaDugmesi ikincil ekle={ekle}>
+          <DosyaDugmesi ikincil kabul={KABUL} ekle={ekle}>
             {okunuyor ? 'Belge okunuyor…' : 'Başka belge aç'}
           </DosyaDugmesi>
         }
@@ -128,9 +135,11 @@ export default function Baslangic({ araclar, ac, gonder }: Props) {
         {uyari}
         <BirakmaAlani
           baslik={okunuyor ? 'Belge okunuyor…' : 'Belgeyi buraya bırakın'}
-          aciklama="PDF dosyasını sürükleyin ya da bilgisayarınızdan seçin."
+          aciklama="PDF, Word, Excel ya da fotoğraf sürükleyin ya da bilgisayarınızdan seçin."
         >
-          <DosyaDugmesi ekle={ekle}>Belge aç</DosyaDugmesi>
+          <DosyaDugmesi kabul={KABUL} ekle={ekle}>
+            Belge aç
+          </DosyaDugmesi>
         </BirakmaAlani>
         <section>
           <h3 className="mb-3 text-[19px] font-semibold">Ya da bir araç seçin</h3>

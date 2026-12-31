@@ -6,11 +6,15 @@ pdfjs.GlobalWorkerOptions.workerSrc = isci;
 
 // betikler/ana-derle.mjs bu dosyaları ekranın yanına koyar; hepsi programın içindedir, internetten gelmez.
 const EK = new URL('./pdfjs/', document.baseURI).href;
-/** `data` işçiye taşınır, sonra kullanılamaz; gerekiyorsa kopyası verilmelidir. */
-export const pdfAc = (data: Uint8Array, password?: string) =>
+/**
+ * `data` işçiye taşınır, sonra kullanılamaz; gerekiyorsa kopyası verilmelidir.
+ * `tipAdlari`: yazı tiplerinin adları da okunur (Word'e çevirirken gerekir).
+ */
+export const pdfAc = (data: Uint8Array, password?: string, tipAdlari = false) =>
   pdfjs.getDocument({
     data,
     password,
+    fontExtraProperties: tipAdlari,
     verbosity: 0,
     cMapUrl: EK + 'cmaps/',
     standardFontDataUrl: EK + 'standard_fonts/',

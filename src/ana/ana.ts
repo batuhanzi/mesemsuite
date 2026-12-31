@@ -5,7 +5,8 @@ import paket from '../../package.json';
 import type { Sayfa } from '../ekran/kopru';
 import { ayarOku, ayarYaz, type Tema } from './ayarlar';
 import { denetle, type Durum, indirmeAdresi } from './guncelleme';
-import { klasordeGoster, pdfKaydet } from './kaydet';
+import { cevir, ceviriciKapat } from './cevir';
+import { dosyaAc, klasordeGoster, klasoreYaz, klasorSec, pdfKaydet } from './kaydet';
 
 // Derlenmiş hâli derlenen/ana.cjs olarak çalışır.
 const EKRAN = path.join(__dirname, 'ekran');
@@ -134,6 +135,11 @@ dinle('tema', (veri) => {
 });
 dinle('pdfKaydet', (istek) => pdfKaydet(pencere!, istek));
 dinle('klasordeGoster', () => klasordeGoster());
+dinle('cevir', cevir);
+dinle('ceviriciKapat', ceviriciKapat);
+dinle('klasorSec', () => klasorSec(pencere!));
+dinle('klasoreYaz', klasoreYaz);
+dinle('dosyaAc', dosyaAc);
 dinle('sayfaAc', async (sayfa) => {
   const adres = SAYFALAR.get(sayfa);
   if (adres) await shell.openExternal(adres);
@@ -150,6 +156,7 @@ else {
     pencere?.focus();
   });
   app.on('window-all-closed', () => app.quit());
+  app.on('quit', ceviriciKapat);
   void app.whenReady().then(() => {
     if (app.isPackaged) Menu.setApplicationMenu(null);
     pencereAc();

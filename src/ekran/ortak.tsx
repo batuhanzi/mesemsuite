@@ -94,12 +94,18 @@ export function Simge({ yollar, boy = 20, className = '' }: { yollar: string[]; 
   );
 }
 
+export const UYARI = ['M12 4l9 16H3z', 'M12 10v4M12 17v.01'];
+export const TAMAM = ['M5 12.5l4.5 4.5L19 7.5'];
+
 export function DosyaDugmesi({
   ekle,
+  kabul = '.pdf',
   ikincil,
   children,
 }: {
   ekle: (d: File[]) => void;
+  /** Dosya seçme penceresinde gösterilecek uzantılar. */
+  kabul?: string;
   ikincil?: boolean;
   children: ReactNode;
 }) {
@@ -116,7 +122,7 @@ export function DosyaDugmesi({
       <input
         ref={secici}
         type="file"
-        accept="application/pdf,.pdf"
+        accept={kabul}
         multiple
         hidden
         onChange={(e) => {

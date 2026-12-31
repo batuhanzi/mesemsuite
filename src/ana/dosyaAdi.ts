@@ -18,3 +18,11 @@ export function siraliAdlar(ad: string, adet: number, varMi: (ad: string) => boo
     if (!adlar.some(varMi)) return adlar;
   }
 }
+
+/** Klasörde bulunmayan ad: "Liste.pdf", doluysa "Liste (2).pdf". */
+export function bosAd(ad: string, uzanti: string, varMi: (ad: string) => boolean): string {
+  for (let tur = 1; ; tur++) {
+    const yeni = `${ad}${tur > 1 ? ` (${tur})` : ''}.${uzanti}`;
+    if (!varMi(yeni)) return yeni;
+  }
+}

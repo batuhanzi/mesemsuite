@@ -12,7 +12,7 @@
     "denetle": "node betikler/gizlilik-denetimi.mjs --hepsi",
     "tip": "tsc",
     "test": "vitest run",
-    "derle": "vite build && node betikler/ana-derle.mjs && node betikler/lisanslar.mjs",
+    "derle": "vite build && node betikler/ana-derle.mjs && node betikler/cevirici-hazirla.mjs && node betikler/lisanslar.mjs",
     "basla": "npm run derle && electron .",
     "paketle": "npm run denetle && npm run tip && npm test && npm run derle && electron-builder --win --publish never"
   },
@@ -26,7 +26,7 @@
       "derlenen/**",
       "package.json",
       "!node_modules/**",
-      "!derlenen/*.txt"
+      "!derlenen/**/*.txt"
     ],
     "electronLanguages": [
       "tr",
@@ -83,6 +83,7 @@
   },
   "devDependencies": {
     "@cantoo/pdf-lib": "^2.11.1",
+    "@matbee/libreoffice-converter": "2.7.2",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
@@ -91,6 +92,7 @@
     "electron": "^45.8.3",
     "electron-builder": "^26.18.0",
     "esbuild": "^0.28.2",
+    "fflate": "^0.8.4",
     "pdfjs-dist": "^6.5.438",
     "prettier": "^3.10.3",
     "react": "^19.3.1",

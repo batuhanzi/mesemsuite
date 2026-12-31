@@ -1,5 +1,7 @@
 // PDF birleştirme, bölme ve sayfa düzenleme. Ekrandan bağımsızdır; açılan dosyalara dokunmaz, hep yeni belge üretir.
 import { degrees, EncryptedPDFError, PDFDict, PDFDocument, PDFName, PDFNumber } from '@cantoo/pdf-lib';
+import { arindir } from './arindir';
+import type { Karartma } from './karart';
 
 export interface Kaynak {
   id: string;
@@ -17,7 +19,10 @@ export interface Sayfa {
   sira: number;
   /** Eklenen dönüş: 0, 90, 180 ya da 270. */
   aci: number;
+  karartma?: Karartma;
 }
+/** Sayfanın içeriğinin alınacağı belge: karartılan sayfanınki kendi resmidir, asıl belge değil. */
+export const icerikNo = (s: Sayfa) => s.karartma?.id ?? s.kaynak;
 export type Bicim = 'tek' | 'dosya' | 'sayfa' | 'secili';
 
 const imzaliMi = (belge: PDFDocument) => {
@@ -58,7 +63,7 @@ export async function kaynakYap(ad: string, veri: Uint8Array, parola?: string): 
   }
   return {
     id: crypto.randomUUID(),
-    ad: ad.replace(/\.pdf$/i, ''),
+    ad: ad.replace(/\.(pdf|jpe?g|png)$/i, ''),
     bayt,
     sayfaSayisi: belge.getPageCount(),
     imzali,
@@ -66,18 +71,33 @@ export async function kaynakYap(ad: string, veri: Uint8Array, parola?: string): 
   };
 }
 
-/** Sayfaları verilen sırayla yeni belgeye kopyalar. */
-export async function olustur(sayfalar: Sayfa[], icerik: ReadonlyMap<string, Uint8Array>): Promise<Uint8Array> {
+const sira = (s: Sayfa) => (s.karartma ? 0 : s.sira);
+/**
+ * Sayfaları verilen sırayla yeni belgeye kopyalar. `icerik` anahtarları icerikNo değerleridir.
+ * `karartilan`: herhangi bir sayfası karartılmış belgeler.
+ */
+export async function olustur(
+  sayfalar: Sayfa[],
+  icerik: ReadonlyMap<string, Uint8Array>,
+  karartilan: ReadonlySet<string> = new Set(sayfalar.filter((s) => s.karartma).map((s) => s.kaynak)),
+): Promise<Uint8Array> {
   const yeni = await PDFDocument.create({ updateMetadata: false });
   const kopyalar = new Map<string, Awaited<ReturnType<PDFDocument['copyPages']>>[number]>();
-  for (const id of new Set(sayfalar.map((s) => s.kaynak))) {
-    const alinan = sayfalar.filter((s) => s.kaynak === id);
+  for (const id of new Set(sayfalar.map(icerikNo))) {
+    const alinan = sayfalar.filter((s) => icerikNo(s) === id);
     // Aynı belgenin sayfaları birlikte kopyalanır; ortak resim ve yazı tipleri tekrarlanmaz.
-    const kaynak = await PDFDocument.load(icerik.get(id)!, { updateMetadata: false });
-    const sonuc = await yeni.copyPages(
-      kaynak,
-      alinan.map((s) => s.sira),
-    );
+    const ac = () => PDFDocument.load(icerik.get(id)!, { updateMetadata: false });
+    let kaynak = await ac();
+    const siralar = new Set(alinan.map((s) => sira(s)));
+    if (siralar.size < kaynak.getPageCount())
+      try {
+        arindir(kaynak, siralar);
+      } catch (e) {
+        // Karartılan bilgi sızabilecekse dosya hiç yazılmaz.
+        if (karartilan.has(id)) throw e;
+        kaynak = await ac();
+      }
+    const sonuc = await yeni.copyPages(kaynak, alinan.map(sira));
     alinan.forEach((s, i) => kopyalar.set(s.id, sonuc[i]));
   }
   for (const s of sayfalar) {
