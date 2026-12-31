@@ -41,10 +41,10 @@ interface Belge {
   dokum: Dokum | null;
   hata: string;
   ayar: Ayar;
-  /** "Dene" ile açılan uydurma belge. */
+  /** "Dene" ile açılan örnek belge. */
   ornek?: boolean;
 }
-const ORNEK_YAZISI = 'Bu bir örnektir. Kişi, iş yerleri ve günler uydurmadır.';
+const ORNEK_YAZISI = 'Bu bir örnek belgedir. Kişi, iş yerleri ve günler örnektir.';
 
 const ilkAyar = (dokum: Dokum | null): Ayar => ({
   dal: null,
@@ -138,7 +138,7 @@ export default function SgkGunHesabi({ gelen }: AracProps) {
       <BelgeEkrani
         key={aktif.id}
         dokum={dokum}
-        ad={aktif.ornek ? `${dokum.ad} (uydurma örnek)` : dokum.ad || aktif.dosya}
+        ad={aktif.ornek ? `${dokum.ad} (örnek belge)` : dokum.ad || aktif.dosya}
         ornekKapat={aktif.ornek ? () => setBelgeler([]) : undefined}
         ayar={aktif.ayar}
         ekle={ekle}

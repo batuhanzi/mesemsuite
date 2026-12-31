@@ -173,7 +173,7 @@ export function Sayfa(p: {
   );
 }
 
-/** `dene` verilirse alanın altında, aracı uydurma bir örnek belgeyle açan düğme çıkar. */
+/** `dene` verilirse alanın altında, aracı örnek bir belgeyle açan düğme çıkar. */
 export const BirakmaAlani = ({
   baslik,
   aciklama,
@@ -199,7 +199,7 @@ export const BirakmaAlani = ({
     {dene && (
       <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
         <p className="text-center text-soluk">
-          Belgeniz yanınızda değil mi? Uydurma bir örnekle nasıl çalıştığını görün.
+          Belgeniz yanınızda değil mi? Örnek bir belgeyle nasıl çalıştığını görün.
         </p>
         <Dugme onClick={dene}>Dene</Dugme>
       </div>

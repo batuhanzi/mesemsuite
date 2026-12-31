@@ -80,8 +80,8 @@ test('"Dene" düğmesinin örneği gerçek belge gibi okunur', () => {
     ['5120.22', 'Aşçı Yardımcısı', 540],
     ['9622.02', 'Beden İşçisi (Genel)', 180],
   ]);
-  // Adından uydurma olduğu anlaşılmayan iş yeri olmasın.
-  expect(d.rows.every((r) => /^(ÖRNEK|DENEME|UYDURMA) /.test(r.ad))).toBe(true);
+  // Adından örnek olduğu anlaşılmayan iş yeri olmasın.
+  expect(d.rows.every((r) => /^(ÖRNEK|DENEME) /.test(r.ad))).toBe(true);
   expect(S.sonucla(d, ayar(d, 0))).toMatchObject({ toplam: 1500, eksik: 300, dusulen: { ay: 10 } });
 });
 test('boş ve ilgisiz belge', () => {

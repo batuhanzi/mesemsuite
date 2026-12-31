@@ -24,7 +24,7 @@ Electron, React ve TypeScript. `npm install` ve `git config core.hooksPath .gith
 - `npm test`: testler, `npm run tip`: tip denetimi
 - `npm run paketle`: denetim, test ve iki paket (`cikti/`)
 
-Yeni araç için `src/araclar/<kimlik>/arac.ts` ekleyin, ana pencere onu kendisi bulur. Bırakma alanına (`BirakmaAlani`) `dene` vererek aracı uydurma bir örnekle açan "Dene" düğmesini de ekleyin. SGK aracının gün, yaş ve meslek kodu kuralları `src/araclar/sgk-gun-hesabi/kurallar.json` içindedir.
+Yeni araç için `src/araclar/<kimlik>/arac.ts` ekleyin, ana pencere onu kendisi bulur. Bırakma alanına (`BirakmaAlani`) `dene` vererek aracı örnek bir belgeyle açan "Dene" düğmesini de ekleyin. SGK aracının gün, yaş ve meslek kodu kuralları `src/araclar/sgk-gun-hesabi/kurallar.json` içindedir.
 
 Gerçek belgeler depoya konmaz. Gizlilik denetimi PDF, görsel ve TC kimlik numarası içeren dosyaların eklenmesini durdurur; testler uydurma verilerle çalışır.
 

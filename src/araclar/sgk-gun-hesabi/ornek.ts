@@ -3,7 +3,7 @@
 import type { Oge } from '../../belge/oge';
 
 const YERLER = {
-  depo: { no: '99001', unite: '9901', unvan: 'UYDURMA DEPO A.Ş.' },
+  depo: { no: '99001', unite: '9901', unvan: 'ÖRNEK DEPO A.Ş.' },
   lokanta: { no: '9900002', unite: '9902', unvan: 'ÖRNEK LOKANTA LTD. ŞTİ.' },
   otel: { no: '9900003', unite: '9903', unvan: 'DENEME OTEL A.Ş.' },
 };
@@ -50,7 +50,7 @@ export function ornekBelge(): Oge[][] {
   const topla = (l: typeof aylar) => l.reduce((a, r) => a + r.gun, 0);
 
   yeniSayfa();
-  satir(['ÖRNEK BELGE, BÜTÜN BİLGİLER UYDURMADIR', 120]);
+  satir(['ÖRNEK BELGEDİR, BÜTÜN BİLGİLER ÖRNEKTİR', 120]);
   satir(['Konu', 30], [': Sigortalılık Tescil Ve Hizmet Kaydı Tespiti', 120]);
   satir(['Adı', 30], [':', 120], ['ÖRNEK', 130]);
   satir(['Soyadı', 30], [':', 120], ['KİŞİ', 130]);
