@@ -8,7 +8,7 @@ Bağımsız, ücretsiz, çevrimdışı ve açık kaynaklı bir yazılımdır. Hi
 
 ## Gizlilik
 
-Açtığınız belgeler bilgisayarınızdan çıkmaz, siz kaydetmedikçe kopyaları tutulmaz. Program internete yalnızca açılışta ve siz istediğinizde, GitHub'da yeni sürüm olup olmadığına bakmak için bağlanır. 0.2.0 sürümünden itibaren açılıştaki denetim Ayarlar'dan kapatılabilir; kapalıyken program yalnızca siz "Güncellemeyi denetle" düğmesine basınca bağlanır. İnternet yoksa da çalışır.
+Açtığınız belgeler bilgisayarınızdan çıkmaz, siz kaydetmedikçe kopyaları tutulmaz. Program internete yalnızca GitHub'da yeni sürüm olup olmadığına bakmak (açılışta ve siz istediğinizde) ve siz isterseniz yeni sürümü indirmek için bağlanır. 0.2.0 sürümünden itibaren açılıştaki denetim Ayarlar'dan kapatılabilir; kapalıyken program yalnızca siz "Güncellemeyi denetle" düğmesine basınca bağlanır. İnternet yoksa da çalışır.
 
 ## İndirme
 
