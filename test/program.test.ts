@@ -34,6 +34,9 @@ test('gizlilik denetimi', () => {
   ])
     expect(sorun(ad, icerik)).toBeTruthy();
   expect(sorun('a.tsx', 'merhaba')).toBeNull();
+  expect(sorun('docs/paylasim.png', '')).toBeNull();
+  for (const ad of ['docs/baska.png', 'src/docs/paylasim.png', 'docs/paylasim.png.pdf'])
+    expect(sorun(ad, '')).toBeTruthy();
 });
 test('tercihler saklanır, bozuk ya da eski dosyada varsayılanlar kullanılır', () => {
   const dosya = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'mesem-')), 'ayarlar.json');

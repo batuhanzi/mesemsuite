@@ -11,4 +11,5 @@ cikti/
 *.png
 *.zip
 !simge/icon.png
+!docs/paylasim.png
 örnek belgeler/

@@ -3,7 +3,7 @@
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 const IZINLI =
-  /(\.(mjs|cjs|js|ts|tsx|json|html|css|svg|md|yml)|(^|\/)(\.gitignore|\.gitattributes|\.prettierrc\.json|LICENSE|pre-commit))$|^simge\/icon\.png$/;
+  /(\.(mjs|cjs|js|ts|tsx|json|html|css|svg|md|yml)|(^|\/)(\.gitignore|\.gitattributes|\.prettierrc\.json|LICENSE|pre-commit))$|^simge\/icon\.png$|^docs\/paylasim\.png$/;
 /** @param {string} s */
 export function gecerliTc(s) {
   if (!/^[1-9]\d{10}$/.test(s)) return false;
