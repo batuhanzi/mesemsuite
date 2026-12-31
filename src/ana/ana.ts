@@ -6,7 +6,7 @@ import type { Sayfa } from '../ekran/kopru';
 import { ayarOku, ayarYaz, type Tema } from './ayarlar';
 import { denetle, type Durum, indirmeAdresi } from './guncelleme';
 import { cevir, ceviriciKapat } from './cevir';
-import { dosyaAc, klasordeGoster, klasoreYaz, klasorSec, pdfKaydet } from './kaydet';
+import { dosyaAc, dosyayiGoster, klasordeGoster, klasoreYaz, klasorSec, pdfKaydet } from './kaydet';
 
 // Derlenmiş hâli derlenen/ana.cjs olarak çalışır.
 const EKRAN = path.join(__dirname, 'ekran');
@@ -135,6 +135,7 @@ dinle('tema', (veri) => {
 });
 dinle('pdfKaydet', (istek) => pdfKaydet(pencere!, istek));
 dinle('klasordeGoster', () => klasordeGoster());
+dinle('dosyayiGoster', dosyayiGoster);
 dinle('cevir', cevir);
 dinle('ceviriciKapat', ceviriciKapat);
 dinle('klasorSec', () => klasorSec(pencere!));

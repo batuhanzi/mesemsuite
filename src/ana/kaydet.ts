@@ -20,6 +20,18 @@ export const klasordeGoster = () => {
   if (sonKayit) shell.showItemInFolder(sonKayit);
 };
 
+/** Kullanıcının açtığı bir dosyayı klasöründe gösterir. */
+export async function dosyayiGoster(yol: unknown): Promise<boolean> {
+  if (typeof yol !== 'string' || !path.isAbsolute(yol)) return false;
+  try {
+    await fs.access(yol);
+  } catch {
+    return false;
+  }
+  shell.showItemInFolder(yol);
+  return true;
+}
+
 const sonKlasor = () => (sonKayit ? path.dirname(sonKayit) : app.getPath('documents'));
 async function klasorSor(pencere: BrowserWindow): Promise<string | null> {
   const s = await dialog.showOpenDialog(pencere, {

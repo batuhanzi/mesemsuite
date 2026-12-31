@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { pdfAc } from '../../belge/pdfOku';
 import { yaziliMi } from '../../belge/pdfYazi';
 import { turBul } from '../../belge/tur';
+import AyrintiKutusu, { DosyaYeri } from '../../ekran/AyrintiKutusu';
 import { boyutYaz } from '../../ekran/boyut';
 import {
   AltBilgi,
@@ -254,6 +255,7 @@ export default function DosyaDonusturme({ gelen }: AracProps) {
               <DosyaSatiri
                 key={b.id}
                 belge={b}
+                ornek={ornek}
                 hedef={hedef}
                 sonuc={sonuclar?.get(b.id)}
                 calisiyor={calisiyor}
@@ -373,6 +375,7 @@ export default function DosyaDonusturme({ gelen }: AracProps) {
 
 function DosyaSatiri(p: {
   belge: Belge;
+  ornek: boolean;
   hedef: Hedef;
   sonuc?: Sonuc;
   calisiyor: boolean;
@@ -383,6 +386,13 @@ function DosyaSatiri(p: {
   const [acilmadi, setAcilmadi] = useState(false);
   const e = s ? null : engel(b, p.hedef);
   const tamam = s?.durum === 'tamam' ? s : null;
+  /** Aynı adlı iki dosya, üstüne gelince görünen yerlerinden ayırt edilir. */
+  const yeri = (tetik: ReactNode) => (
+    <AyrintiKutusu tetik={tetik}>
+      <b className="block font-semibold wrap-anywhere">{b.dosya.name}</b>
+      <DosyaYeri dosya={b.dosya} ornek={p.ornek} />
+    </AyrintiKutusu>
+  );
   const uyari = (yazi: string) => (
     <span className="flex items-start gap-2 text-uyari-yazi">
       <Simge yollar={UYARI} boy={16} className="mt-1" />
@@ -397,8 +407,12 @@ function DosyaSatiri(p: {
       >
         {AD[tamam ? p.hedef : b.tur]}
       </span>
-      <span className="min-w-0 flex-[1_1_200px] text-[15px]">
-        <b className="block text-[17px] font-semibold wrap-anywhere">{tamam ? tamam.ad : b.dosya.name}</b>
+      <div className="min-w-0 flex-[1_1_200px] text-[15px]">
+        {tamam ? (
+          <b className="block text-[17px] font-semibold wrap-anywhere">{tamam.ad}</b>
+        ) : (
+          yeri(<b className="block text-[17px] font-semibold wrap-anywhere">{b.dosya.name}</b>)
+        )}
         <span className="block text-soluk">
           {tamam ? `${tamam.sayfa ? `${tamam.sayfa} sayfa, ` : ''}${boyutYaz(tamam.boyut)}` : bilgi(b)}
         </span>
@@ -408,13 +422,15 @@ function DosyaSatiri(p: {
         {s?.durum === 'durdu' && <span className="block text-soluk">Çevrilmeden durduruldu</span>}
         {s?.durum === 'hata' && uyari(s.neden)}
         {tamam && (
-          <span className="flex items-start gap-2 text-tamam">
+          <div className="flex items-start gap-2 text-tamam">
             <Simge yollar={TAMAM} boy={16} className="mt-1" />
-            <span className="wrap-anywhere">{p.calisiyor ? 'Çevrildi' : `${b.dosya.name} dosyasından çevrildi`}</span>
-          </span>
+            {p.calisiyor
+              ? 'Çevrildi'
+              : yeri(<span className="wrap-anywhere">{b.dosya.name} dosyasından çevrildi</span>)}
+          </div>
         )}
         {acilmadi && uyari('Açılamadı. Dosya taşınmış ya da bu türü açan bir program kurulu olmayabilir.')}
-      </span>
+      </div>
       {!s && (
         <button
           type="button"
