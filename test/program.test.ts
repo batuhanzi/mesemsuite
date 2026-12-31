@@ -5,17 +5,40 @@ import { expect, test } from 'vitest';
 import { gecerliTc, sorun } from '../betikler/gizlilik-denetimi.mjs';
 import { ayarOku, ayarYaz } from '../src/ana/ayarlar';
 import { denetle, indirmeAdresi } from '../src/ana/guncelleme';
+import { bloklar, parcala } from '../src/ekran/bicim';
 
 const cevap =
-  (tag_name: string, body = '') =>
-  async () => ({ ok: true, json: async () => ({ tag_name, body, html_url: 'https://kotu.example' }) });
+  (...surumler: object[]) =>
+  async () => ({ ok: true, json: async () => surumler });
 const d = (getir: Parameters<typeof denetle>[0]['getir'], depo = 'a/b') => denetle({ depo, surum: '0.9.0', getir });
 
 test('güncelleme denetimi', async () => {
-  expect(await d(cevap('v0.10.0', 'not'))).toEqual({ durum: 'yeni', surum: '0.10.0', notlar: 'not' });
-  expect(await d(cevap('v0.9.0'))).toEqual({ durum: 'guncel' });
-  expect(await d(cevap('v0.8.9'))).toEqual({ durum: 'guncel' });
-  expect(await d(cevap('bozuk'))).toEqual({ durum: 'hata' });
+  const s = (tag_name: string, body: string | null = '', ek = {}) => ({ tag_name, body, ...ek });
+  // Atlanan sürümlerin hepsi, sırasız gelse de en yenisi üstte.
+  expect(
+    await d(
+      cevap(
+        s('v0.9.1', 'a'),
+        s('v0.10.0', 'b', { html_url: 'https://kotu.example' }),
+        s('v0.9.0', 'eski'),
+        s('v0.9.2', null),
+        s('v2.0.0', 'taslak', { draft: true }),
+        s('v3.0.0', 'deneme', { prerelease: true }),
+        s('bozuk'),
+      ),
+    ),
+  ).toEqual({
+    durum: 'yeni',
+    surum: '0.10.0',
+    notlar: [
+      { surum: '0.10.0', metin: 'b' },
+      { surum: '0.9.2', metin: '' },
+      { surum: '0.9.1', metin: 'a' },
+    ],
+  });
+  expect(await d(cevap(s('v0.9.0'), s('v0.8.9')))).toEqual({ durum: 'guncel' });
+  expect(await d(cevap(s('bozuk')))).toEqual({ durum: 'hata' });
+  expect(await d(cevap())).toEqual({ durum: 'hata' });
   expect(await d(() => Promise.reject(new Error()))).toEqual({ durum: 'hata' });
   expect(await d(async () => ({ ok: false, json: async () => ({}) }))).toEqual({ durum: 'hata' });
   expect(await d(() => expect.unreachable('bağlanmamalı'), '')).toEqual({ durum: 'tanimsiz' });
@@ -51,4 +74,26 @@ test('tercihler saklanır, bozuk ya da eski dosyada varsayılanlar kullanılır'
     fs.writeFileSync(dosya, bozuk);
     expect(ayarOku(dosya)).toEqual(varsayilan);
   }
+});
+test('sürüm notlarının biçimi', () => {
+  const duz = (metin: string) => ({ tur: 'duz', metin });
+  expect(parcala('a **b** *c* `d` [e](https://x.example)')).toEqual([
+    duz('a '),
+    { tur: 'kalin', metin: 'b' },
+    duz(' '),
+    { tur: 'egik', metin: 'c' },
+    duz(' '),
+    duz('d'),
+    duz(' e'),
+  ]);
+  expect(parcala('2 * 3 * 4 <b>x</b>')).toEqual([duz('2 * 3 * 4 <b>x</b>')]);
+  expect(
+    bloklar('İlk\r\nsatır\n\n## Yeni\n- bir\n  devamı\n* iki\n\nson\n\n## Hangi dosyayı indirmeliyim?\n- x'),
+  ).toEqual([
+    { tur: 'yazi', parcalar: [duz('İlk\nsatır')] },
+    { tur: 'baslik', parcalar: [duz('Yeni')] },
+    { tur: 'liste', maddeler: [[duz('bir devamı')], [duz('iki')]] },
+    { tur: 'yazi', parcalar: [duz('son')] },
+  ]);
+  expect(bloklar('')).toEqual([]);
 });

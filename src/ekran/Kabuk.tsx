@@ -4,6 +4,7 @@ import type { Durum } from '../ana/guncelleme';
 import type { Arac } from '../araclar/arac';
 import './kopru';
 import Baslangic from './Baslangic';
+import Notlar from './Notlar';
 import { Dugme, Simge } from './ortak';
 
 const moduller = import.meta.glob<Arac>('../araclar/*/arac.ts', { eager: true, import: 'default' });
@@ -133,7 +134,7 @@ export default function Kabuk() {
               >
                 İndir
               </button>
-              {guncelleme.notlar.trim() && (
+              {guncelleme.notlar.some((n) => n.metin.trim()) && (
                 <button
                   className="cursor-pointer self-start py-1 underline"
                   onClick={() => degisenler.current!.showModal()}
@@ -225,10 +226,9 @@ export default function Kabuk() {
           Neler değişti?
         </h2>
         {guncelleme?.durum === 'yeni' && (
-          <>
-            <p className="text-soluk">Sürüm {guncelleme.surum}</p>
-            <p className="my-4 max-h-80 overflow-y-auto wrap-anywhere whitespace-pre-wrap">{guncelleme.notlar}</p>
-          </>
+          <div className="my-4 max-h-80 overflow-y-auto wrap-anywhere">
+            <Notlar surumler={guncelleme.notlar} />
+          </div>
         )}
         <form method="dialog" className="text-right">
           <Dugme ana type="submit">
