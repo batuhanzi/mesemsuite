@@ -1,5 +1,6 @@
 // Programın internete bağlandığı tek yer. Yalnızca son sürüm bilgisini ister, hiçbir belge ya da kullanıcı bilgisi göndermez.
-export type Durum = { durum: 'tanimsiz' | 'hata' | 'guncel' } | { durum: 'yeni'; surum: string; notlar: string };
+export type Durum =
+  { durum: 'denetlenmedi' | 'tanimsiz' | 'hata' | 'guncel' } | { durum: 'yeni'; surum: string; notlar: string };
 type Yanit = Pick<Response, 'ok' | 'json'>;
 interface Secenek {
   depo: string;

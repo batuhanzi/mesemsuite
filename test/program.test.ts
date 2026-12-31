@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { expect, test } from 'vitest';
 import { gecerliTc, sorun } from '../betikler/gizlilik-denetimi.mjs';
-import { temaOku, temaYaz } from '../src/ana/ayarlar';
+import { ayarOku, ayarYaz } from '../src/ana/ayarlar';
 import { denetle, indirmeAdresi } from '../src/ana/guncelleme';
 
 const cevap =
@@ -35,11 +35,17 @@ test('gizlilik denetimi', () => {
     expect(sorun(ad, icerik)).toBeTruthy();
   expect(sorun('a.tsx', 'merhaba')).toBeNull();
 });
-test('tema tercihi saklanır, bozuk dosyada açık tema kullanılır', () => {
+test('tercihler saklanır, bozuk ya da eski dosyada varsayılanlar kullanılır', () => {
   const dosya = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'mesem-')), 'ayarlar.json');
-  expect(temaOku(dosya)).toBe('acik');
-  temaYaz(dosya, 'koyu');
-  expect(temaOku(dosya)).toBe('koyu');
-  fs.writeFileSync(dosya, '{bozuk');
-  expect(temaOku(dosya)).toBe('acik');
+  const varsayilan = { tema: 'acik', otomatikDenetim: true };
+  expect(ayarOku(dosya)).toEqual(varsayilan);
+  ayarYaz(dosya, { tema: 'koyu', otomatikDenetim: false });
+  expect(ayarOku(dosya)).toEqual({ tema: 'koyu', otomatikDenetim: false });
+  // 0.1.0 yalnızca temayı yazıyordu.
+  fs.writeFileSync(dosya, '{"tema":"koyu"}');
+  expect(ayarOku(dosya)).toEqual({ tema: 'koyu', otomatikDenetim: true });
+  for (const bozuk of ['{bozuk', 'null']) {
+    fs.writeFileSync(dosya, bozuk);
+    expect(ayarOku(dosya)).toEqual(varsayilan);
+  }
 });

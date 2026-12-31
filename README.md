@@ -5,7 +5,7 @@ Mesleki eğitim merkezleri için Windows belge araçları.
 Bağımsız, ücretsiz, çevrimdışı ve açık kaynaklı bir yazılımdır. Hiçbir resmî kurumla bağlantısı yoktur ve yalnızca referans amaçlıdır. Son kontrollerin belgenin aslından yapılması şiddetle tavsiye edilir.
 
 ## Gizlilik
-Açtığınız belgeler bilgisayarınızdan çıkmaz ve program tarafından kaydedilmez. Program internete yalnızca açılışta ve siz istediğinizde, GitHub'da yeni sürüm olup olmadığına bakmak için bağlanır. İnternet yoksa da çalışır.
+Açtığınız belgeler bilgisayarınızdan çıkmaz ve program tarafından kaydedilmez. Program internete yalnızca açılışta ve siz istediğinizde, GitHub'da yeni sürüm olup olmadığına bakmak için bağlanır. 0.2.0 sürümünden itibaren açılıştaki denetim Ayarlar'dan kapatılabilir; kapalıyken program yalnızca siz "Güncellemeyi denetle" düğmesine basınca bağlanır. İnternet yoksa da çalışır.
 
 ## İndirme
 [Son sürüm](https://github.com/batuhanzi/mesemsuite/releases/latest) sayfasında iki dosya var:

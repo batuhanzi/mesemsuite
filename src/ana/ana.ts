@@ -2,8 +2,8 @@ import { app, BrowserWindow, ipcMain, type IpcMainInvokeEvent, Menu, protocol, s
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import paket from '../../package.json';
-import { type Tema, temaOku, temaYaz } from './ayarlar';
-import { denetle, indirmeAdresi } from './guncelleme';
+import { ayarOku, ayarYaz, type Tema } from './ayarlar';
+import { denetle, type Durum, indirmeAdresi } from './guncelleme';
 
 // Derlenmiş hâli derlenen/ana.cjs olarak çalışır.
 const EKRAN = path.join(__dirname, 'ekran');
@@ -20,6 +20,7 @@ const dene = app.isPackaged ? {} : { depo: process.env.MESEM_DEPO, api: process.
 const depo = dene.depo || paket.guncellemeDeposu;
 let pencere: BrowserWindow | undefined;
 const AYAR = path.join(app.getPath('userData'), 'ayarlar.json');
+const ayar = ayarOku(AYAR);
 // src/ekran/stil.css içindeki menü ve zemin renkleriyle aynı.
 const RENK = { acik: { menu: '#1B2A41', zemin: '#F4F6F8' }, koyu: { menu: '#0B121C', zemin: '#111927' } };
 const baslikCubugu = (tema: Tema) => ({ color: RENK[tema].menu, symbolColor: '#FFFFFF', height: 36 });
@@ -54,7 +55,7 @@ function pencereAc() {
   oturum.setPermissionRequestHandler((_w, izin, cb) => cb(izinli(izin)));
   oturum.setPermissionCheckHandler((_w, izin) => izinli(izin));
 
-  const tema = temaOku(AYAR);
+  const { tema, otomatikDenetim } = ayar;
   pencere = new BrowserWindow({
     width: 1280,
     height: 860,
@@ -80,7 +81,7 @@ function pencereAc() {
     if (!e.url.startsWith('mesem://app/')) e.preventDefault();
   });
   pencere.once('ready-to-show', () => pencere?.show());
-  void pencere.loadURL(`mesem://app/index.html?tema=${tema}`);
+  void pencere.loadURL(`mesem://app/index.html?tema=${tema}&denetim=${otomatikDenetim ? 'acik' : 'kapali'}`);
 }
 
 function dinle<T>(kanal: string, is: (veri: unknown) => T) {
@@ -90,19 +91,26 @@ function dinle<T>(kanal: string, is: (veri: unknown) => T) {
   });
 }
 dinle('surum', () => app.getVersion());
-dinle('guncelleme', () =>
-  denetle({
+dinle('guncelleme', async (elle): Promise<Durum> => {
+  // Karar burada verilir: ayar kapalıyken kendiliğinden hiçbir istek çıkmaz.
+  if (elle !== true && !ayar.otomatikDenetim) return { durum: 'denetlenmedi' };
+  return denetle({
     depo,
     surum: app.getVersion(),
     api: dene.api,
     // Ayrı oturum: Windows'un vekil sunucu ve sertifika ayarlarını kullanır (okul ağları için).
     getir: (adres, ayar) =>
       session.fromPartition('guncelleme').fetch(adres, { ...ayar, credentials: 'omit', cache: 'no-store' }),
-  }),
-);
+  });
+});
+dinle('otomatikDenetim', (veri) => {
+  ayar.otomatikDenetim = veri === true;
+  ayarYaz(AYAR, ayar);
+});
 dinle('tema', (veri) => {
   const tema: Tema = veri === 'koyu' ? 'koyu' : 'acik';
-  temaYaz(AYAR, tema);
+  ayar.tema = tema;
+  ayarYaz(AYAR, ayar);
   pencere?.setTitleBarOverlay(baslikCubugu(tema));
   pencere?.setBackgroundColor(RENK[tema].zemin);
 });

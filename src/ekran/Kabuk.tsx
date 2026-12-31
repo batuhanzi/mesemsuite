@@ -19,7 +19,12 @@ const SIMGE = {
   hakkinda: ['M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0', 'M12 11v5M12 8v.01'],
 };
 const MENU = [{ id: BASLANGIC, ad: 'Başlangıç', simge: SIMGE.baslangic }, ...ARACLAR];
-const YAZI = { guncel: 'Program güncel', hata: 'Güncelleme denetlenemedi', tanimsiz: 'Güncelleme adresi henüz yok' };
+const YAZI = {
+  denetlenmedi: 'Güncelleme denetlenmedi',
+  guncel: 'Program güncel',
+  hata: 'Güncelleme denetlenemedi',
+  tanimsiz: 'Güncelleme adresi henüz yok',
+};
 const YAN_DUGME = 'flex w-full cursor-pointer items-center gap-3 rounded-md px-3.5 py-2.5 text-left';
 
 export default function Kabuk() {
@@ -29,20 +34,21 @@ export default function Kabuk() {
   const [surum, setSurum] = useState('');
   const [guncelleme, setGuncelleme] = useState<Durum | null>(null);
   const [tema, setTema] = useState<Tema>(document.documentElement.dataset.tema === 'koyu' ? 'koyu' : 'acik');
+  const [otomatik, setOtomatik] = useState(new URLSearchParams(location.search).get('denetim') !== 'kapali');
   const ayarlar = useRef<HTMLDialogElement>(null);
   const degisenler = useRef<HTMLDialogElement>(null);
   const hakkinda = useRef<HTMLDialogElement>(null);
 
-  const denetle = useCallback(async () => {
+  const denetle = useCallback(async (elle: boolean) => {
     setGuncelleme(null);
-    setGuncelleme(await window.mesem.guncelleme());
+    setGuncelleme(await window.mesem.guncelleme(elle));
   }, []);
   const basladi = useRef(false);
   useEffect(() => {
     if (basladi.current) return;
     basladi.current = true;
     void window.mesem.surum().then(setSurum);
-    void denetle();
+    void denetle(false);
     // Yanlış yere bırakılan dosya pencereyi değiştirmesin.
     for (const t of ['dragover', 'drop']) window.addEventListener(t, (e) => e.preventDefault());
   }, [denetle]);
@@ -60,6 +66,10 @@ export default function Kabuk() {
     setTema(t);
     document.documentElement.dataset.tema = t;
     void window.mesem.temaKaydet(t);
+  };
+  const otomatikSec = (acik: boolean) => {
+    setOtomatik(acik);
+    void window.mesem.otomatikDenetimKaydet(acik);
   };
   const durum = !guncelleme
     ? 'Yeni sürüm denetleniyor'
@@ -182,7 +192,20 @@ export default function Kabuk() {
             </label>
           ))}
         </fieldset>
-        <Dugme disabled={!guncelleme} onClick={denetle}>
+        <fieldset className="mb-2">
+          <legend className="mb-1 text-soluk">Güncelleme</legend>
+          <label className="flex cursor-pointer items-center gap-2.5 py-1.5">
+            <input
+              type="checkbox"
+              name="otomatik-denetim"
+              className="size-5 shrink-0 accent-vurgu"
+              checked={otomatik}
+              onChange={(e) => otomatikSec(e.target.checked)}
+            />
+            Program açılınca yeni sürümü denetle
+          </label>
+        </fieldset>
+        <Dugme disabled={!guncelleme} onClick={() => denetle(true)}>
           Güncellemeyi denetle
         </Dugme>
         <p className="mt-2 text-[15px] text-soluk">{durum}.</p>
@@ -231,7 +254,7 @@ export default function Kabuk() {
           </p>
           <p>
             Açtığınız belgeler bu bilgisayardan çıkmaz ve kaydedilmez. Program internete yalnızca yeni sürüm olup
-            olmadığına bakmak için bağlanır.
+            olmadığına bakmak için bağlanır. Açılıştaki denetimi Ayarlar’dan kapatabilirsiniz.
           </p>
         </div>
         <form method="dialog" className="text-right">

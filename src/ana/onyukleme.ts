@@ -3,7 +3,8 @@ import type { Kopru } from '../ekran/kopru';
 
 contextBridge.exposeInMainWorld('mesem', {
   surum: () => ipcRenderer.invoke('surum'),
-  guncelleme: () => ipcRenderer.invoke('guncelleme'),
+  guncelleme: (elle) => ipcRenderer.invoke('guncelleme', elle),
+  otomatikDenetimKaydet: (acik) => ipcRenderer.invoke('otomatikDenetim', acik),
   temaKaydet: (tema) => ipcRenderer.invoke('tema', tema),
   indir: () => ipcRenderer.invoke('indir'),
 } satisfies Kopru);
